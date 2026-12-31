@@ -20,6 +20,7 @@ local Fx = require(Controllers:WaitForChild("Fx"))
 local Sfx = require(Controllers:WaitForChild("Sfx"))
 local Hud = require(Controllers:WaitForChild("Hud"))
 local Lobby = require(Controllers:WaitForChild("Lobby"))
+local Paper = require(Controllers:WaitForChild("Paper"))
 
 local TRACK = 1
 local AFTER = 1.4 -- seconds from the last hit back to the start: time to see the stars
@@ -462,6 +463,7 @@ end
 local bought = levels()
 player.CameraMinZoomDistance = 22 -- the herd needs room on the screen
 Lobby.init(buy)
+Paper.init()
 Hud.init(start, buy)
 toReady()
 for _, name in { "Money", "Herd", "Horns", "MoneyLevel" } do

@@ -30,6 +30,7 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 - 31. 12. 2026: **lobby se zahrádkami** místo startovního okna: plácek za čárou, brána START, tři cedule, 20 zahrádek se jménem, stádo za hráčem, jedna cesta, rychlost chůze 32, server pro 20 hráčů. V Play na počítači (jeden hráč) prošlo: přechod čáry, prohra se `SO CLOSE!`, návrat, nákup kliknutím na ceduli, výhra.
 - 31. 12. 2026: po Maxově zkoušce: tři cedule pohromadě a hezčí (svítí, `UPGRADE!`, konfety po koupi), bohatší zahrádky, vlastní avatar s obrysem místo kresleného kluka, pryč čára vedle postavy (kresby si v atlasu zasahovaly do sousedního pole). Po běhu se hráč vrací na stejné místo jako po připojení, jinak se cedule MONEY ořízla. V Play na počítači prošlo: cedule, zahrádky, běh, návrat, koupě HERD. Snímkovací nástroj nezachytí popisky s `AlwaysOnTop`.
 - 31. 12. 2026: zahrádky předělané podle Maxe: kreslené (obrázek `90078042972930` pod skupinou), v kruhu kolem náměstí místo dvou řad, zvířata menší (slepice v lobby i v běhu pod hráčem). V Play na počítači prošlo. Neprohlédnutý přeběh stáda do zahrádky po výhře; na telefonu změřit 20 zahrádek. Obrázek pro skupinu se nahrává přes Open Cloud s `groupId`, nástroj `upload_image` ho dá na osobní účet a ve hře se nenačte.
+- 31. 12. 2026: vlastní postava v běhu jako papírová figurka, v lobby 3D bez obrysu (Max schválil zkoušku). `ViewportFrame` se v billboardu vykreslí jen, když billboard leží v `PlayerGui`. Netestované: telefon (výkon a paměť), jiné avatary, respawn, pohled z boku (ukazuje se záda).
 
 ## Netestované
 

@@ -9,7 +9,7 @@ Hráči mají být spolu: pobíhat, vylepšovat se, mít svoji zahrádku a vyrá
 ## Jak to je
 
 - **Plácek před startem** je začátek cesty. Chodí se vlastním avatarem, kreslené stádo jde za ním. Vidět jsou i ostatní a jejich stáda.
-- **Postava je hráčův avatar** s tmavým obrysem jako u kreseb, i během běhu; kreslený ošetřovatel zrušen. Obrys ano, překreslit avatara do kresby hra za běhu neumí.
+- **Postava je hráčův avatar**, čistě 3D bez obrysu; kreslený ošetřovatel zrušen. **V lobby jsou všichni 3D.** V běhu vidí hráč svou postavu jako **papírovou figurku** (`Controllers/Paper.lua`): ploché barvy, tlustá linka, hopsá, zepředu nebo zezadu. Ostatní hráči zůstávají 3D, figurka je 18 kopií avatara a na plný server by to bylo na telefon moc.
 - **Zahrádky** jsou kreslené jako zvířata (`tools/garden.html`, `assets/ui/garden.png`): plůtek, brána se jménem, stodola, jezírko, seno, keř, květiny a strom. Hranaté díly Max dvakrát odmítl.
 - **Rychlost v lobby 32** (dvojnásobek běžné). Max chce být rychlý, plácek nemá zdržovat.
 - **Tři cedule** u cesty: všechny v řadě vlevo (Max je chce pohromadě), úzké, aby byly vidět naráz; když na vylepšení máš, cedule svítí a skáče nad ní `UPGRADE!`. Koupí se kliknutím nebo ťuknutím na ceduli, u cedule i klávesou E.

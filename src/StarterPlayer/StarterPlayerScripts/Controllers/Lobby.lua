@@ -8,6 +8,7 @@ local Balance = require(ReplicatedStorage.Shared.Balance)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Herd = require(script.Parent.Herd)
+local Paper = require(script.Parent.Paper)
 local Signs = require(script.Parent.Signs)
 
 local Lobby = {}
@@ -122,31 +123,15 @@ local function move(a)
 	table.insert(frames, CFrame.new(a.pos.X, a.height, a.pos.Z))
 end
 
--- the dark line of the drawings around an avatar
-local function ink(character, shown)
-	local line = character:FindFirstChild("Ink")
-	if not line then
-		line = Instance.new("Highlight")
-		line.Name = "Ink"
-		line.FillTransparency = 1
-		line.OutlineColor = Art.Ink
-		line.DepthMode = Enum.HighlightDepthMode.Occluded
-		line.Parent = character
-	end
-	line.Enabled = shown
-end
-
 -- `walking` = I am in the lobby; on a run the herds following players are hidden
 function Lobby.update(dt, walking)
+	Paper.show(not walking)
 	local now = os.clock()
 	local mine = root(player)
 	table.clear(parts)
 	table.clear(frames)
 
 	for _, who in Players:GetPlayers() do
-		if who.Character then
-			ink(who.Character, walking or who == player)
-		end
 		local level = who:GetAttribute("Herd")
 		if not level then
 			continue
