@@ -16,5 +16,5 @@ local function load(name)
 end
 
 local shared = { Balance = load("Balance"), Rules = load("Rules") }
-shared.Robot = run("tools/sim/Robot.lua", { MODULES = shared })
+shared.Robot = run("tools/sim/RobotPlayer.lua", { MODULES = shared })
 print(run("tools/tests/rules_test.lua", { MODULES = shared }))

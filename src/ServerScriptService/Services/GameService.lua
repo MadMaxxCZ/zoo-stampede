@@ -1,0 +1,183 @@
+-- Money, signs and runs. The client only draws: it sends which gate and cage it chose, the
+-- server plays the run again with Shared/Rules and pays its own result.
+-- Nothing is saved yet (prototype).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Balance = require(ReplicatedStorage.Shared.Balance)
+local Rules = require(ReplicatedStorage.Shared.Rules)
+local Layout = require(ReplicatedStorage.Shared.Layout)
+
+local GameService = {}
+
+local EARLIEST = 0.9 -- a run may not end sooner than this part of its own length
+local BUY_PAUSE = 0.25
+local TRACK = 1
+
+local sessions = {}
+
+local function publish(player, session)
+	player:SetAttribute("Money", session.money)
+	player:SetAttribute("Herd", session.upgrades.Herd)
+	player:SetAttribute("Horns", session.upgrades.Horns)
+	player:SetAttribute("MoneyLevel", session.upgrades.Money)
+	player:SetAttribute("Best", session.best)
+	player:SetAttribute("Round", session.round)
+	player:SetAttribute("Stuck", session.stuck)
+end
+
+local function freeLane()
+	local counts = table.create(Layout.Lanes, 0)
+	for _, session in sessions do
+		counts[session.lane] += 1
+	end
+	local best = 1
+	for lane = 2, Layout.Lanes do
+		if counts[lane] < counts[best] then
+			best = lane
+		end
+	end
+	return best
+end
+
+local function toStart(character, lane)
+	character:PivotTo(CFrame.new(Layout.laneX(lane), 4, Layout.SpawnZ))
+end
+
+local function join(player)
+	local session = {
+		lane = freeLane(),
+		money = 0,
+		upgrades = { Herd = 0, Horns = 0, Money = 0 },
+		best = 0,
+		stuck = 0,
+		round = 0,
+		run = nil,
+		bought = 0,
+		tries = 0,
+	}
+	sessions[player] = session
+	player:SetAttribute("Lane", session.lane)
+	publish(player, session)
+
+	local function spawned(character)
+		session.run = nil
+		-- the spawn may put him at the other lane's pad
+		task.defer(function()
+			if character.Parent then
+				toStart(character, session.lane)
+			end
+		end)
+	end
+	player.CharacterAdded:Connect(spawned)
+	if player.Character then
+		spawned(player.Character)
+	end
+end
+
+local function startRun(player)
+	local session = sessions[player]
+	if not session then
+		return nil
+	end
+	session.run = {
+		started = os.clock(),
+		upgrades = table.clone(session.upgrades),
+		stuck = session.stuck,
+		round = session.round,
+	}
+	return {
+		Upgrades = session.run.upgrades,
+		Stuck = session.run.stuck,
+		Round = session.run.round,
+	}
+end
+
+local function finishRun(player, sent)
+	local session = sessions[player]
+	local run = session and session.run
+	if not run then
+		return nil
+	end
+	local track = Rules.trackFor(TRACK, run.round)
+	local result = Rules.play(track, run.upgrades, Rules.decode(track, sent), run.stuck)
+	if os.clock() - run.started < EARLIEST * result.Seconds then
+		warn(`{player.Name}: run ended too soon, not paid`)
+		session.run = nil
+		return nil
+	end
+	session.run = nil
+	session.tries += 1
+
+	local record = result.Percent > session.best + 0.05
+	local pay = Rules.pay(track, result.Percent, run.upgrades.Money, result.Win)
+	session.money += pay
+	session.stuck = if record then 0 else session.stuck + 1
+	session.best = math.max(session.best, result.Percent)
+	if result.Win then
+		session.round += 1
+		session.best = 0
+		session.stuck = 0
+	end
+	publish(player, session)
+	print(`[run] {player.Name} try {session.tries}: {math.floor(result.Percent)} %, win {result.Win}, +{pay}`)
+
+	return {
+		Pay = pay,
+		Percent = result.Percent,
+		Record = record,
+		Win = result.Win,
+		Special = result.Win and result.Special,
+		Close = Rules.close(result),
+		Left = result.Left,
+	}
+end
+
+local function buy(player, kind)
+	local session = sessions[player]
+	if not session or session.run or not Balance.Upgrades[kind] then
+		return false
+	end
+	if os.clock() - session.bought < BUY_PAUSE then
+		return false
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or math.abs(root.Position.Z - Layout.SignZ) > 14 then
+		return false
+	end
+	local price = Rules.price(kind, session.upgrades[kind])
+	if session.money < price then
+		return false
+	end
+	session.bought = os.clock()
+	session.money -= price
+	session.upgrades[kind] += 1
+	publish(player, session)
+	return true
+end
+
+function GameService.start()
+	local remotes = Instance.new("Folder")
+	remotes.Name = "Remotes"
+	local function remote(name, handler)
+		local r = Instance.new("RemoteFunction")
+		r.Name = name
+		r.OnServerInvoke = handler
+		r.Parent = remotes
+	end
+	remote("StartRun", startRun)
+	remote("FinishRun", finishRun)
+	remote("Buy", buy)
+	remotes.Parent = ReplicatedStorage
+
+	Players.PlayerAdded:Connect(join)
+	Players.PlayerRemoving:Connect(function(player)
+		sessions[player] = nil
+	end)
+	for _, player in Players:GetPlayers() do
+		join(player)
+	end
+end
+
+return GameService

@@ -28,10 +28,11 @@ Obecná pravidla a postupy jsou v pluginu **forge** (`MadMaxxCZ/roblox-forge`), 
 | --- | --- |
 | `src/ReplicatedStorage/Shared/Balance.lua` | Všechna čísla: zvířata, vylepšení, výplata a cesty (`Tracks`). Čísla nikam jinam nepiš |
 | `src/ReplicatedStorage/Shared/Rules.lua` | Čistá pravidla: stádo, jeden pokus (`play`), výplata, „so close“, pomoc zaseknutému |
-| `src/ServerScriptService/` | `Main.server.lua` a služby |
+| `src/ReplicatedStorage/Shared/Layout.lua` | Rozměry mapy (kde jsou dráhy, start, cedule, ostrov) |
+| `src/ServerScriptService/` | `Main.server.lua`, `MapBuilder` (mapa vzniká ze skriptu při startu) a `GameService` |
 | `src/StarterPlayer/StarterPlayerScripts/` | `Main.client.lua` a controllery |
 | `tools/tests/rules_test.lua` | Test pravidel i tempa (`lune run tools/tests/run.luau`, nebo Studio v Edit) |
-| `tools/sim/Robot.lua`, `robot.luau` | Robot přehraje celou hru. Pustit po každé změně čísla |
+| `tools/sim/RobotPlayer.lua`, `robot.luau` | Robot přehraje celou hru. Pustit po každé změně čísla |
 | `tools/studio_bundle.py` | Zabalí skripty pro přenos do Studia |
 
 Složky v `src/` odpovídají místům ve Studiu. `*.server.lua` je Script, `*.client.lua` LocalScript, ostatní ModuleScript.

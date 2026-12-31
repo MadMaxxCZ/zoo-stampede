@@ -73,6 +73,59 @@ function Rules.strength(hornsLevel, stuck)
 	return Rules.effect("Horns", hornsLevel) * (1 + Rules.help(stuck or 0))
 end
 
+-- The run step by step --------------------------------------------------------------
+-- What a run carries from event to event. The client draws with it, Rules.play plays with it.
+function Rules.begin(upgrades, stuck)
+	return {
+		Herd = Rules.startHerd(upgrades.Herd),
+		Strength = Rules.strength(upgrades.Horns, stuck),
+		Special = false,
+	}
+end
+
+-- One animal hits a wall that has `hard` left: the weakest first, the special one only when
+-- nobody else is left. Returns the animal and what is left, or nil when nobody is left.
+function Rules.ramOne(run, track, hard)
+	for _, animal in Balance.Order do
+		if run.Herd[animal] > 0 then
+			run.Herd[animal] -= 1
+			return animal, math.max(0, hard - Balance.Power[animal] * run.Strength)
+		end
+	end
+	if run.Special then
+		run.Special = false
+		return track.Special, math.max(0, hard - Balance.Power[track.Special] * run.Strength)
+	end
+	return nil, hard
+end
+
+-- Animals that hit a wall per second when `count` of them arrive at it
+function Rules.ramRate(count)
+	return math.max(Balance.RamsPerSecond, count / Balance.RamSeconds)
+end
+
+-- The choices as the client sends them (a dense list: gate 1 or 2, cage 1 = ram, 0 = nothing)
+-- read into what Rules.play takes. Anything else counts as left gate and run past.
+function Rules.decode(track, sent)
+	local choices = {}
+	for i, event in track.Events do
+		local value = if type(sent) == "table" then sent[i] else nil
+		if event.Gate then
+			choices[i] = if value == 2 then 2 else 1
+		elseif event.Cage then
+			choices[i] = value == 1
+		end
+	end
+	return choices
+end
+
+-- Track `number` after `round` wins on it: the walls twice as hard every time
+function Rules.trackFor(number, round)
+	local track = table.clone(Balance.Tracks[number])
+	track.WallScale *= 2 ^ round
+	return track
+end
+
 -- One run -------------------------------------------------------------------------
 
 -- What a wall, or a cage, starts with
@@ -80,39 +133,38 @@ function Rules.hardness(track, event)
 	return if event.Wall then event.Wall * track.WallScale else event.Cage
 end
 
+-- How far a run got that ended at `event` with `left` of `hard`
+function Rules.percentAt(event, left, hard)
+	if not event.Wall then
+		return event.At
+	end
+	return event.At + Balance.WallDepth * ((1 - left / hard) - 1)
+end
+
 -- upgrades = { Herd, Horns, Money } levels. choices[i] belongs to track.Events[i]:
 -- a gate 1 (left) or 2 (right), a cage true (ram it) or false (run past).
 -- Returns { Win, Percent, Left, Hard, Special, Seconds }: how far, what was left of the wall
 -- that stopped him, whether the special animal is still in the herd, how long it took.
 function Rules.play(track, upgrades, choices, stuck)
-	local herd = Rules.startHerd(upgrades.Herd)
-	local strength = Rules.strength(upgrades.Horns, stuck)
-	local special, seconds, at = false, 0, 0
+	local run = Rules.begin(upgrades, stuck)
+	local seconds, at = 0, 0
 
-	-- the weakest ram first, the special one only when nobody else is left
 	local function ram(hard)
-		local rams, before = 0, Rules.count(herd)
-		for _, animal in Balance.Order do
-			while herd[animal] > 0 and hard > 1e-9 do
-				herd[animal] -= 1
-				hard -= Balance.Power[animal] * strength
-				rams += 1
+		local rams, before = 0, Rules.count(run.Herd)
+		while hard > 1e-9 do
+			local animal, left = Rules.ramOne(run, track, hard)
+			if not animal then
+				break
 			end
-		end
-		if hard > 1e-9 and special then
-			special = false
-			hard -= Balance.Power[track.Special] * strength
+			hard = left
 			rams += 1
 		end
-		seconds += rams / math.max(Balance.RamsPerSecond, before / Balance.RamSeconds)
+		seconds += rams / Rules.ramRate(before)
 		return math.max(0, hard)
 	end
 	local function lost(event, left, hard)
-		local percent = event.At
-		if event.Wall then
-			percent += Balance.WallDepth * ((1 - left / hard) - 1)
-		end
-		return { Win = false, Percent = percent, Left = left, Hard = hard, Special = special, Seconds = seconds }
+		local percent = Rules.percentAt(event, left, hard)
+		return { Win = false, Percent = percent, Left = left, Hard = hard, Special = run.Special, Seconds = seconds }
 	end
 
 	for i, event in track.Events do
@@ -120,7 +172,7 @@ function Rules.play(track, upgrades, choices, stuck)
 		at = event.At
 		local choice = choices[i]
 		if event.Gate then
-			Rules.join(herd, event.Gate[if choice == 2 then 2 else 1])
+			Rules.join(run.Herd, event.Gate[if choice == 2 then 2 else 1])
 		elseif event.Wall or choice == true then
 			local hard = Rules.hardness(track, event)
 			local left = ram(hard)
@@ -128,13 +180,13 @@ function Rules.play(track, upgrades, choices, stuck)
 				return lost(event, left, hard)
 			end
 			if event.Special then
-				special = true
+				run.Special = true
 			elseif event.Inside then
-				Rules.join(herd, event.Inside)
+				Rules.join(run.Herd, event.Inside)
 			end
 		end
 	end
-	return { Win = true, Percent = 100, Left = 0, Hard = 0, Special = special, Seconds = seconds }
+	return { Win = true, Percent = 100, Left = 0, Hard = 0, Special = run.Special, Seconds = seconds }
 end
 
 -- Money ---------------------------------------------------------------------------
@@ -157,6 +209,22 @@ function Rules.income(home)
 		sum += Balance.Tracks[number].Pay * Balance.Island.PerMinute / 60
 	end
 	return sum
+end
+
+-- Numbers on walls and cards: 7.2 -> "8", 1940 -> "2K"
+function Rules.format(number)
+	local value = math.ceil(number - 1e-6) + 0 -- no "-0"
+	local units = { "", "K", "M", "B", "T" }
+	local unit = 1
+	while unit < #units and value >= 999.5 * 1000 ^ (unit - 1) do
+		unit += 1
+	end
+	if unit == 1 then
+		return tostring(value)
+	end
+	local short = value / 1000 ^ (unit - 1)
+	local text = if short < 9.95 then string.format("%.1f", short) else string.format("%.0f", short)
+	return (text:gsub("%.0$", "")) .. units[unit]
 end
 
 return Rules

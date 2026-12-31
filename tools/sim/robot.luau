@@ -15,8 +15,8 @@ local function load(name)
 	end
 	return modules[name]
 end
-local Robot = luau.load(luau.compile(fs.readFile("tools/sim/Robot.lua")), {
-	debugName = "Robot",
+local Robot = luau.load(luau.compile(fs.readFile("tools/sim/RobotPlayer.lua")), {
+	debugName = "RobotPlayer",
 	environment = { MODULES = { Balance = load("Balance"), Rules = load("Rules") } },
 })()
 

@@ -93,6 +93,40 @@ ok(Rules.play(zoo, strong, noCage, 0).Win and not Rules.play(zoo, strong, noCage
 ok(Rules.play(zoo, none, {}, 0).Percent <= Rules.play(zoo, { Herd = 3, Horns = 0, Money = 0 }, {}, 0).Percent, "more herd = at least as far")
 ok(not Rules.play(zoo, none, { 1, nil, 1, true, nil, 1, "x", nil, 9 }, 0).Win, "nonsense from a client does not win")
 
+-- The run step by step: the client draws it with the same functions the server pays by
+local run = Rules.begin(none, 0)
+ok(Rules.count(run.Herd) == 3 and run.Strength == 1 and not run.Special, "a run starts with the herd of the level")
+local animal, left = Rules.ramOne(run, zoo, 8)
+ok(animal == "Hen" and near(left, 7) and run.Herd.Hen == 2, "one ram: the weakest animal, one hit")
+Rules.ramOne(run, zoo, 7)
+Rules.ramOne(run, zoo, 6)
+ok(Rules.ramOne(run, zoo, 5) == nil, "nobody left to ram")
+run.Special = true
+animal, left = Rules.ramOne(run, zoo, 5)
+ok(animal == zoo.Special and near(left, 2) and not run.Special, "the special one rams last")
+
+-- Choices as the client sends them: a dense list, 0 = nothing was chosen there
+local sent = {}
+for i, event in zoo.Events do
+	sent[i] = if event.Gate then 2 elseif event.Cage then 1 else 0
+end
+local read = Rules.decode(zoo, sent)
+ok(read[1] == 2 and read[2] == nil and read[4] == true, "choices are read by the kind of the event")
+ok(Rules.decode(zoo, "x")[1] == 1 and Rules.decode(zoo, { "a", {}, -5 })[1] == 1, "nonsense reads as left and past")
+ok(next(Rules.decode(zoo, nil), nil) ~= nil, "nothing at all still gives gates")
+
+-- The same track after a win: walls twice as hard, the rest the same
+local second = Rules.trackFor(1, 1)
+ok(second.WallScale == zoo.WallScale * 2 and second.Events == zoo.Events and zoo.WallScale == 1, "round 1 doubles the walls only")
+ok(Rules.trackFor(1, 0).WallScale == zoo.WallScale, "round 0 is the track itself")
+
+-- Short numbers, rounded up, never 1000K
+for value, text in { [0] = "0", [1] = "1", [7.2] = "8", [999] = "999", [1000] = "1K", [1940] = "1.9K", [104000] = "104K",
+	[999500] = "1M", [10800000] = "11M" } do
+	ok(Rules.format(value) == text, `format {value} = {Rules.format(value)}, not {text}`)
+end
+ok(Rules.format(1500) == "1.5K", "one decimal under ten")
+
 -- Quiet help for who is stuck
 ok(Rules.help(0) == 0 and Rules.help(Balance.Help.After - 1) == 0 and Rules.help(Balance.Help.After) > 0, "help starts late")
 ok(Rules.help(99) == Balance.Help.Max, "help has a ceiling")
