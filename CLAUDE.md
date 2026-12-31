@@ -34,16 +34,19 @@ Obecná pravidla a postupy jsou v pluginu **forge** (`MadMaxxCZ/roblox-forge`), 
 | `tools/tests/rules_test.lua` | Test pravidel i tempa (`lune run tools/tests/run.luau`, nebo Studio v Edit) |
 | `tools/sim/RobotPlayer.lua`, `robot.luau` | Robot přehraje celou hru. Pustit po každé změně čísla |
 | `tools/studio_bundle.py` | Zabalí skripty pro přenos do Studia |
+| `Shared/Art.lua`, `assets/ui/atlas.png`, `tools/atlas.html` | Kresby z webové zkoušky (zvířata, postava, strom, mrak): tím se ve hře kreslí |
+| `tools/animals_model.py`, `assets/animals.fbx` | 3D zvířata (teď nepoužitá, kresby se klukům líbily víc) |
 
 Složky v `src/` odpovídají místům ve Studiu. `*.server.lua` je Script, `*.client.lua` LocalScript, ostatní ModuleScript.
 
 ## Pravidla téhle hry
 
+- **Ovládání:** v lobby se chodí jako v Robloxu; cedule i `RUN` jdou i jen myší nebo prstem, takže chodit se nemusí. Běh se řídí myší nebo tažením, klávesy jsou jen navíc.
 - **Klient běh kreslí, server ho přepočítá.** Klient pošle jen volby (vlevo, vpravo, klec ano nebo ne), server z nich spočítá výsledek přes `Rules.play`, ověří čas od startu a zaplatí. Peníze, sílu ani „vyhrál jsem“ od klienta nebere.
 - **V běhu nic nerozhoduje náhoda.** Číslo na zdi je vidět předem. Proto smí hra říct „SO CLOSE!“, a jen když to říká `Rules.close`.
 - **Každý pokus zaplatí a do 10 vteřin od prohry běží další.** Slovo „lost“ ani „failed“ ve hře není.
 - **Zvířatům se nic nestane.** Sednou si s hvězdičkami a při dalším běhu jsou zpátky. Zvíře na ostrově hráč nikdy neztratí.
-- **Po prohře žádná nabídka za Robuxy** a vedle cedulí s vylepšením taky ne. Síla, peníze ani pokusy se neprodávají.
+- **Po prohře žádná nabídka za Robuxy** a vedle tlačítek s vylepšením taky ne. Síla, peníze ani pokusy se neprodávají.
 - **Cesta je samostatný díl:** jedna tabulka v `Balance.Tracks` a jedna kulisa. Nová cesta nesahá na zbytek hry.
 - **Zvířata jsou jen na klientovi**, bez Humanoidu, nejvýš `Balance.ShownAnimals` najednou. Po každé změně zvířat změřit telefon.
 
@@ -53,12 +56,12 @@ Kód a texty ve hře anglicky, s Maxem česky.
 
 | Česky | Ve hře a v kódu |
 | --- | --- |
-| Stádo, rohy, peníze (tři cedule) | Herd, Horns, Money |
+| Stádo, rohy, peníze (tři vylepšení) | Herd, Horns, Money |
 | Cesta (Zoo, město, přístav, pláž) | Track (The Zoo, The Town, The Harbor, The Beach) |
 | Jeden pokus | Run |
 | Brána, klec, zeď | Gate, Cage, Wall |
 | Zlaté zvíře v kleci | Special (ve hře SAVE ME!) |
-| Ostrov | Island |
+| Zahrádka (dřív ostrov), lobby | Garden, Lobby |
 | Cesta dne | Road of the Day |
 
 ## Git

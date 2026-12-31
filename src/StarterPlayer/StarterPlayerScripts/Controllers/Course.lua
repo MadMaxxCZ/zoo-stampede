@@ -1,24 +1,29 @@
 -- Gates, cages and walls of the player's own lane, built on this client so that every player
 -- breaks his own walls. Numbers come from Shared/Balance through Rules.
-local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
+local Art = require(ReplicatedStorage.Shared.Art)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 
+local Fx = require(script.Parent.Fx)
 local Herd = require(script.Parent.Herd)
+local Sfx = require(script.Parent.Sfx)
 
 local Course = {}
 
 local WHITE = Color3.new(1, 1, 1)
-local GREEN = Color3.fromRGB(120, 235, 80)
-local RED = Color3.fromRGB(255, 110, 90)
+local GREEN = Color3.fromRGB(156, 240, 79)
+local RED = Color3.fromRGB(255, 138, 120)
 local GOLD = Color3.fromRGB(255, 201, 40)
 local NAMES = { Hen = "HENS", Goat = "GOATS", Cow = "COWS", Rhino = "RHINOS", Elephant = "ELEPHANTS" }
 
 local folder
 local things = {} -- [event index] = { model, number, hard }
 local laneX = 0
+local thingSize = setmetatable({}, { __mode = "k" }) -- resting size of the numbers
+local INK = Color3.fromRGB(29, 36, 51)
 
 local function part(parent, size, at, color, material)
 	local p = Instance.new("Part")
@@ -45,7 +50,7 @@ local function text(parent, value, color, scale)
 	label.TextColor3 = color
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(29, 36, 51)
-	stroke.Thickness = 3
+	stroke.Thickness = 4
 	stroke.Parent = label
 	label.Parent = parent
 	return label
@@ -62,23 +67,31 @@ local function sign(adornee, value, color, studs, up)
 	return text(board, value, color)
 end
 
-local function gateText(what)
-	if what.Times then
-		return "x" .. what.Times
-	end
-	return `+{what.Count}\n{NAMES[what.Animal]}`
-end
-
 local function gate(model, event, z)
 	for side, what in event.Gate do
 		local x = laneX + (if side == 1 then -1 else 1) * Layout.LaneWidth / 4
-		local color = if what.Times then Color3.fromRGB(255, 150, 30) else Color3.fromRGB(45, 130, 255)
-		local panel = part(model, Vector3.new(Layout.LaneWidth / 2 - 1, 11, 0.4), Vector3.new(x, 5.9, z), color)
+		local wide = Layout.LaneWidth / 2 - 1
+		local color = if what.Times then Color3.fromRGB(255, 138, 0) else Color3.fromRGB(31, 111, 224)
+		local panel = part(model, Vector3.new(wide, 13, 0.2), Vector3.new(x, 6.9, z), color)
 		panel.Transparency = 0.45
 		for _, edge in { -1, 1 } do
-			part(model, Vector3.new(0.8, 12, 0.8), Vector3.new(x + edge * panel.Size.X / 2, 6.4, z), color)
+			part(model, Vector3.new(1.2, 13.4, 0.8), Vector3.new(x + edge * (wide / 2 - 0.6), 7.1, z), color)
 		end
-		sign(panel, gateText(what), WHITE, Vector2.new(11, 8))
+		part(model, Vector3.new(wide, 2, 1), Vector3.new(x, 14.2, z), color)
+		local board = Instance.new("BillboardGui")
+		board.Size = UDim2.fromScale(18, 13)
+		board.StudsOffset = Vector3.new(0, 0, 1)
+		board.LightInfluence = 0
+		board.MaxDistance = 400
+		board.Parent = panel
+		if what.Times then
+			text(board, "x" .. what.Times, WHITE, 0.8).Position = UDim2.fromScale(0, 0.1)
+		else
+			local number = text(board, "+" .. what.Count, WHITE, 0.62)
+			number.Size = UDim2.fromScale(0.5, 0.62)
+			number.Position = UDim2.fromScale(0, 0.2)
+			Art.picture(what.Animal, board, { Position = UDim2.fromScale(0.47, 0.12), Size = UDim2.fromScale(0.53, 0.78) })
+		end
 	end
 end
 
@@ -86,47 +99,73 @@ local function cage(model, event, z, track)
 	local x = laneX + event.Side * Layout.LaneWidth / 4
 	local golden = event.Special == true
 	local frame = if golden then GOLD else Color3.fromRGB(197, 206, 222)
-	local width, height, deep = 14, 8, 6
+	local width, height, deep = 15, 10, 4
 	local back = z - deep / 2
 	part(model, Vector3.new(width, 0.5, deep), Vector3.new(x, 0.65, back), Color3.fromRGB(74, 90, 122))
-	part(model, Vector3.new(width + 1, 0.8, deep + 0.6), Vector3.new(x, height + 0.6, back), frame)
+	part(model, Vector3.new(width, height, 0.4), Vector3.new(x, height / 2 + 0.6, z - deep),
+		if golden then Color3.fromRGB(122, 79, 208) else Color3.fromRGB(74, 90, 122))
+	part(model, Vector3.new(width + 1, 1.2, deep + 0.6), Vector3.new(x, height + 0.8, back), frame)
 	for i = 0, 6 do
 		part(model, Vector3.new(0.35, height, 0.35), Vector3.new(x - width / 2 + i * width / 6, height / 2 + 0.6, z), frame)
 	end
 	local kind = if golden then track.Special else event.Inside.Animal
 	local shown = if golden then 1 else math.min(3, event.Inside.Count)
+	local size = math.min(height * 0.95, width / shown * 1.35)
 	for i = 1, shown do
-		local animal = Herd.model(kind, golden)
-		animal.CFrame = CFrame.new(x - width / 2 + width * (i - 0.5) / shown, Herd.ground(kind) + 0.9, back)
-			* CFrame.Angles(0, math.pi, 0)
+		local animal = Herd.model(kind, golden, size, 0)
+		animal.Position = Vector3.new(x - width / 2 + width * (i - 0.5) / shown, size * Art.Feet + 0.9, back)
 		animal.Parent = model
 	end
 	local top = part(model, Vector3.new(1, 1, 1), Vector3.new(x, height + 2, z), frame)
 	top.Transparency = 1
-	sign(top, if golden then "SAVE ME!" else `+{event.Inside.Count} {NAMES[kind]}`,
-		if golden then GOLD else GREEN, Vector2.new(13, 3), 2.5)
-	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(x, height / 2, z + 0.8), frame)
+	sign(top, if golden then "SAVE ME!" else "+" .. event.Inside.Count,
+		if golden then GOLD else GREEN, Vector2.new(14, 3.6), 2.5)
+	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(x, height * 0.6, z + 1), frame)
 	plate.Transparency = 1
-	return sign(plate, "", WHITE, Vector2.new(10, 5))
+	return sign(plate, "", WHITE, Vector2.new(13, 6))
 end
 
+local WOOD = Color3.fromRGB(184, 115, 58)
+
+local function shade(color, k)
+	return Color3.new(math.min(1, color.R * k), math.min(1, color.G * k), math.min(1, color.B * k))
+end
+
+-- A wall of boards with dark gaps between them and two rails across, as in the trial. Every
+-- piece is called "Chunk" and can be knocked out while the herd rams it.
 local function wall(model, event, z, last)
-	local height = if last then 14 else 9
-	local pieces = 9
-	local width = Layout.LaneWidth / pieces
-	for i = 1, pieces do
-		local shade = if i % 2 == 0 then Color3.fromRGB(196, 124, 62) else Color3.fromRGB(176, 108, 52)
-		local plank = part(model, Vector3.new(width - 0.15, height - (i % 3) * 0.4, 2),
-			Vector3.new(laneX - Layout.LaneWidth / 2 + width * (i - 0.5), (height - (i % 3) * 0.4) / 2 + 0.4, z - 1),
-			shade, Enum.Material.Wood)
-		plank.Name = "Plank"
+	local height = if last then 16.5 else 11
+	local columns, rows = 9, 3
+	local width = Layout.LaneWidth / columns
+	local left = laneX - Layout.LaneWidth / 2
+	for i = 1, columns do
+		local tall = height * (0.94 + (i % 3) * 0.04)
+		local x = left + width * (i - 0.5)
+		local color = shade(WOOD, 0.9 + (i % 2) * 0.16)
+		for row = 1, rows do
+			local each = tall / rows
+			part(model, Vector3.new(width - 0.35, each, 1.6), Vector3.new(x, each * (row - 0.5), z - 1), color).Name = "Chunk"
+		end
+		part(model, Vector3.new(width - 0.35, 0.7, 1.9), Vector3.new(x, tall + 0.35, z - 1), shade(WOOD, 1.45)).Name = "Chunk"
 	end
-	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(laneX, height * 0.55, z + 0.6), GOLD)
+	-- the ink line between the boards; no dark sheet behind, a fallen board leaves a real hole
+	for i = 0, columns do
+		part(model, Vector3.new(0.5, height * 0.93, 0.3), Vector3.new(left + width * i, height * 0.465, z - 1.5), INK).Name = "Back"
+	end
+	for _, share in { 0.3, 0.72 } do
+		for i = 1, 4 do
+			local long = Layout.LaneWidth / 4
+			part(model, Vector3.new(long - 0.2, height * 0.1, 0.5), Vector3.new(left + long * (i - 0.5), height * share, z + 0.05),
+				shade(WOOD, 1.2)).Name = "Chunk"
+		end
+	end
+	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(laneX, height * 0.58, z + 1), GOLD)
 	plate.Transparency = 1
+	plate.Name = "Plate"
 	if last then
-		sign(plate, "WAY OUT", GOLD, Vector2.new(14, 3), height * 0.6)
+		sign(plate, "WAY OUT", GOLD, Vector2.new(16, 4), height * 0.62)
 	end
-	return sign(plate, "", WHITE, Vector2.new(16, 7))
+	return sign(plate, "", WHITE, Vector2.new(20, 8.5))
 end
 
 function Course.clear()
@@ -149,6 +188,7 @@ function Course.build(track, lane)
 		else
 			thing.hard = Rules.hardness(track, event)
 			thing.number = if event.Wall then wall(model, event, z, event.At == 100) else cage(model, event, z, track)
+			thing.whole = thing.hard
 			thing.number.Text = Rules.format(thing.hard)
 		end
 		model.Parent = folder
@@ -160,25 +200,74 @@ end
 function Course.colour(power)
 	for _, thing in things do
 		if thing.number then
-			thing.number.TextColor3 = if power + 1e-6 >= thing.hard then GREEN else RED
+			thing.number.TextColor3 = if power + 1e-6 >= thing.hard then WHITE else RED
 		end
 	end
 end
 
--- What is left of the wall or cage that is being rammed
+-- One piece of a wall comes loose; `force` = how hard it is thrown
+local function loose(chunk, force)
+	local out = chunk.Position.X - laneX
+	Fx.throw(chunk, Vector3.new(out * (0.8 + math.random()) + math.random(-10, 10),
+		math.random(15, 35) * force, -math.random(15, 55) * force))
+end
+
+local function chunks(model)
+	local list = {}
+	for _, child in model:GetChildren() do
+		if child.Name == "Chunk" then
+			table.insert(list, child)
+		end
+	end
+	return list
+end
+
+-- The number jumps at every hit
+local function punch(label)
+	local board = label.Parent
+	local rest = thingSize[board] or board.Size
+	thingSize[board] = rest
+	board.Size = UDim2.fromScale(rest.X.Scale * 1.35, rest.Y.Scale * 1.35)
+	TweenService:Create(board, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Size = rest }):Play()
+end
+
+-- What is left of the wall or cage that is being rammed: the more it has taken, the more
+-- boards are gone
 function Course.hit(index, left)
 	local thing = things[index]
 	if not thing then
 		return
 	end
+	local whole = thing.whole
 	thing.hard = left
 	thing.number.Text = Rules.format(left)
-	local brick = part(folder, Vector3.new(1.2, 0.8, 0.8),
-		thing.number.Parent.Parent.Position + Vector3.new(math.random(-12, 12), math.random(-3, 3), 0),
-		Color3.fromRGB(184, 115, 58))
-	brick.Anchored = false
-	brick.AssemblyLinearVelocity = Vector3.new(math.random(-20, 20), math.random(20, 40), math.random(10, 30))
-	Debris:AddItem(brick, 1.2)
+	punch(thing.number)
+	local at = thing.number.Parent.Parent.Position
+	local spot = at + Vector3.new(math.random(-11, 11), math.random(-3, 1), 0)
+	Fx.splinters(spot, 2, WOOD)
+	Fx.dust(spot, false)
+	Sfx.play("Hit", 1.3 - 0.4 * left / whole)
+
+	local list = chunks(thing.model)
+	thing.count = thing.count or #list
+	local gone = math.floor((1 - left / whole) * thing.count * 0.45)
+	local fell = false
+	for _ = thing.count - #list + 1, gone do
+		if #list == 0 then
+			break
+		end
+		loose(table.remove(list, math.random(#list)), 0.6)
+		fell = true
+	end
+	if fell then
+		Sfx.play("Crack")
+	end
+	-- what still stands shakes
+	for _, chunk in list do
+		local rest = chunk:GetAttribute("Rest") or chunk.Position
+		chunk:SetAttribute("Rest", rest)
+		chunk.Position = rest + Vector3.new(math.random() - 0.5, math.random() * 0.3, math.random() - 0.5) * 0.45
+	end
 end
 
 -- Flies apart (a broken wall, an opened cage)
@@ -188,20 +277,19 @@ function Course.shatter(index)
 		return
 	end
 	things[index] = nil
+	local plate = thing.number and thing.number.Parent.Parent
+	local at = if plate then plate.Position else thing.model:GetPivot().Position
 	for _, child in thing.model:GetChildren() do
-		if child:IsA("BasePart") and child.Transparency < 1 then
-			if #child:GetChildren() == 0 then
-				child.Anchored = false
-				child.AssemblyLinearVelocity = Vector3.new(math.random(-35, 35), math.random(30, 70), math.random(-60, -10))
-				child.AssemblyAngularVelocity = Vector3.new(math.random(-8, 8), math.random(-8, 8), math.random(-8, 8))
-			else
-				child:Destroy() -- an animal that was inside: it has joined the herd
-			end
-		else
-			child:Destroy()
+		if child:IsA("BasePart") and child.Transparency < 1 and child.ClassName == "Part" and child.Color ~= INK then
+			loose(child, 1.2)
 		end
 	end
-	Debris:AddItem(thing.model, 1.6)
+	thing.model:Destroy() -- with it the animals that were inside: they have joined the herd
+	Fx.dust(Vector3.new(at.X, 2, at.Z), true)
+	Fx.ring(at)
+	Fx.sparks(at, 25)
+	Fx.confetti(at, 24)
+	Fx.flash()
 end
 
 -- A passed gate or a cage that was left behind
@@ -213,9 +301,66 @@ function Course.remove(index)
 	end
 end
 
+-- The far hills and the clouds keep their distance, like on the web
+local horizon
+local FAR = 620
+
+local function buildHorizon()
+	horizon = Instance.new("Model")
+	horizon.Name = "MyHorizon"
+	local wide = 140
+	local function hills(heights, color, z, shift)
+		local start = -(#heights - 1) * wide / 2 + shift
+		for i = 1, #heights - 1 do
+			local a, b = heights[i], heights[i + 1]
+			local x = start + (i - 0.5) * wide
+			local low, high = math.min(a, b), math.max(a, b)
+			part(horizon, Vector3.new(wide, low, 1), Vector3.new(x, low / 2, z), color)
+			local slope = Instance.new("WedgePart")
+			slope.Anchored = true
+			slope.CanCollide = false
+			slope.CanQuery = false
+			slope.CanTouch = false
+			slope.CastShadow = false
+			slope.Material = Enum.Material.SmoothPlastic
+			slope.Color = color
+			slope.Size = Vector3.new(1, high - low, wide)
+			slope.CFrame = CFrame.new(x, low + (high - low) / 2, z) * CFrame.Angles(0, if b > a then math.pi / 2 else -math.pi / 2, 0)
+			slope.Parent = horizon
+		end
+	end
+	hills({ 70, 96, 62, 104, 74, 112, 68, 90, 60, 108, 72, 98, 66, 100, 70 }, Color3.fromRGB(122, 196, 196), -FAR - 30, 60)
+	hills({ 34, 52, 30, 46, 26, 40, 34, 56, 28, 48, 32, 60, 30, 50, 36 }, Color3.fromRGB(78, 180, 98), -FAR, 0)
+	for _, disc in { { 100, 0.75, Color3.fromRGB(255, 240, 150) }, { 66, 0, Color3.fromRGB(255, 214, 66) } } do
+		local sun = part(horizon, Vector3.new(1, disc[1], disc[1]), Vector3.new(-330, 225, -FAR - 40), disc[3], Enum.Material.Neon)
+		sun.Shape = Enum.PartType.Cylinder
+		sun.CFrame *= CFrame.Angles(0, math.pi / 2, 0)
+		sun.Transparency = disc[2]
+	end
+	for _, cloud in { { -270, 205, 120 }, { 130, 235, 170 }, { 340, 150, 100 }, { -80, 290, 90 } } do
+		local puff = Art.sprite("Cloud", cloud[3])
+		puff.Art.MaxDistance = 2000
+		puff.Position = Vector3.new(cloud[1], cloud[2], -FAR + 10)
+		puff.Parent = horizon
+	end
+	horizon.WorldPivot = CFrame.new()
+	horizon.Parent = workspace
+end
+
+function Course.horizon(x, z)
+	horizon:PivotTo(CFrame.new(x, 0, z))
+end
+
 function Course.init()
+	buildHorizon()
 	folder = Instance.new("Folder")
 	folder.Name = "MyCourse"
+	-- the ink line around the gates, walls and cages
+	local outline = Instance.new("Highlight")
+	outline.FillTransparency = 1
+	outline.OutlineColor = INK
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.Parent = folder
 	folder.Parent = workspace
 end
 

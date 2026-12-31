@@ -4,7 +4,7 @@
 -- Change a number, then run:  lune run tools/sim/robot.luau
 local Balance = {}
 
-Balance.PlayersPerServer = 6
+Balance.PlayersPerServer = 20
 
 -- The herd ------------------------------------------------------------------------
 -- Weakest first: they ram in this order, so the strong ones last to the end.

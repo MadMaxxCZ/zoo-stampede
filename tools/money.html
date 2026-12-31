@@ -1,0 +1,22 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas id="a" width="256" height="256"></canvas><script>
+// The picture on the MONEY card, drawn like the animals: flat colours, thick ink line.
+const INK="#1d2433", c=document.getElementById("a").getContext("2d");
+c.lineJoin="round"; c.lineCap="round"; c.strokeStyle=INK;
+const fill=(col,w=8)=>{c.fillStyle=col;c.fill();c.lineWidth=w;c.stroke();};
+const oval=(x,y,rx,ry,col,w)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);fill(col,w);};
+// top of the sack
+c.beginPath(); c.moveTo(108,70); c.quadraticCurveTo(78,36,84,22); c.quadraticCurveTo(104,36,126,16); c.quadraticCurveTo(146,38,170,22); c.quadraticCurveTo(174,40,146,70); c.closePath(); fill("#e8b65a");
+// sack
+const sack=()=>{ c.beginPath(); c.moveTo(104,68); c.bezierCurveTo(30,100,18,222,88,236); c.lineTo(170,236); c.bezierCurveTo(240,222,226,100,150,68); c.closePath(); };
+sack(); fill("#f6c96b");
+c.save(); sack(); c.clip(); c.fillStyle="rgba(120,60,10,.18)"; c.beginPath(); c.ellipse(206,176,60,96,0,0,7); c.fill(); c.fillStyle="rgba(255,255,255,.45)"; c.beginPath(); c.ellipse(76,128,16,34,0.5,0,7); c.fill(); c.restore();
+sack(); c.lineWidth=8; c.stroke();
+// rope
+c.beginPath(); c.roundRect(94,60,66,20,10); fill("#ff5a36");
+// dollar
+c.font="bold 112px 'Arial Rounded MT Bold','Segoe UI Black',sans-serif"; c.textAlign="center"; c.textBaseline="middle";
+c.lineWidth=16; c.strokeText("$",128,160); c.fillStyle="#57d64a"; c.fillText("$",128,160);
+// coins in front
+const coin=(x,y)=>{ oval(x,y+9,30,13,"#d99a00",6); oval(x,y,30,13,"#ffc928",6); };
+coin(46,222); coin(46,206); coin(46,190); coin(212,222); coin(212,206); coin(176,230);
+</script>

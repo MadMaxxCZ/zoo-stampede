@@ -14,6 +14,8 @@ Stádo běží samo, hráč ho jen vede doleva a doprava. Vybírá brány (+4 sl
 - **Krátké vzrušení:** stádo se dvakrát zdvojnásobí a prorazí cihlovou zeď.
 - **Dlouhý cíl:** ostrov plný zvířat, která jsi sám dovedl, a stádo, které došlo dál než ostatní.
 
+**Od 31. 12. 2026 je před startem lobby** se zahrádkami a cedulemi ([návrh](superpowers/specs/2026-12-31-lobby-design.md)). Kde se plán níž liší (startovní obrazovka, ostrov, šest drah, „postavou se nechodí“), platí návrh lobby.
+
 ## Co víme a co je odhad
 
 | | Stav |
@@ -28,8 +30,8 @@ Stádo běží samo, hráč ho jen vede doleva a doprava. Vybírá brány (+4 sl
 
 | Co se děje | Podrobně |
 | --- | --- |
-| **Start** | Stádo stojí před hráčem. První krok dopředu ho rozběhne, dál běží samo, asi 37 studů za vteřinu, a hráč běží hned za ním. Díky tomu je vidět každý náraz |
-| **Řízení** | Tažení prstem kamkoli na obrazovce, na počítači myš nebo A a D. Nic jiného se neovládá |
+| **Start** | Stádo stojí před hráčem, dole jsou tři vylepšení a velké `RUN`. Po kliknutí běží stádo samo, asi 37 studů za vteřinu, a postava hned za ním. Díky tomu je vidět každý náraz |
+| **Řízení** | Celá hra jde myší nebo prstem: klik na tlačítka, v běhu pohyb myši nebo tažení prstem. Klávesnice jde taky (1 2 3, A a D; mezerník v lobby skáče), ale není potřeba. Postavou se nechodí |
 | **Brána** | Dvě poloviny: `+4` slepice, nebo `+1` koza. `x2`, nebo `+5` krav. Co je lepší, záleží na tom, koho máš |
 | **Klec** | Stojí na jedné straně, má číslo a uvnitř zvířata. Vrazíš do ní, ztratíš kus stáda a získáš větší. Nebo proběhneš kolem |
 | **Zeď** | Přes celou cestu, obejít nejde. Číslo je zelené, když na něj stádo stačí, a červené, když ne |
@@ -43,7 +45,7 @@ Dovednost je v počítání za běhu (je lepší x2, nebo +5 krav?), v riziku u 
 
 ### Karta po pokusu
 
-Do vteřiny po posledním nárazu, jedno velké zelené tlačítko.
+Asi za vteřinu a půl po posledním nárazu (ať jsou vidět hvězdičky) je hráč zpátky na startu. Nahoře karta s výplatou, dole vylepšení a jedno velké zelené tlačítko.
 
 - **Nový rekord:** částka, `NEW BEST! 45%`, `RUN AGAIN`.
 - **Bez rekordu:** jen částka a `RUN AGAIN`.
@@ -51,15 +53,15 @@ Do vteřiny po posledním nárazu, jedno velké zelené tlačítko.
 - **Výhra:** zvířata přeběhnou most na ostrov, zlaté dostane jméno a začne vydělávat, `NEXT`.
 - **Nikdy:** slovo lost, nabídka za Robuxy, odpočet.
 
-### Tři cedule na startu
+### Tři vylepšení na startu
 
-| Cedule | Co dělá | První cena | Každá další |
+| Tlačítko | Co dělá | První cena | Každá další |
 | --- | --- | --- | --- |
 | **HERD** | silnější stádo na startu (+30 %), slepice se samy mění na kozy, krávy, nosorožce a slony | 30 | 1,36krát dražší |
 | **HORNS** | každé zvíře dá větší ránu (+20 %) | 30 | 1,36krát dražší |
 | **MONEY** | víc peněz za pokus (+22 %) | 40 | 1,5krát dražší |
 
-Kupuje se přiběhnutím k ceduli, bez okna. Stojí po cestě ke startu, takže kdo spěchá, vezme je po cestě.
+Kupuje se kliknutím na tlačítko na startovní obrazovce (od 31. 12. 2026; Max: chození k cedulím bylo zmatené). Na tlačítku je napsané, co vylepšení dělá a co se změní, nad tlačítky síla stáda a číslo první zdi.
 
 **Výplata se od zkoušky změnila.** Ve zkoušce dalo rychlé nabourání do první zdi za vteřinu o chlup víc než poctivý běh. Teď platí, že kdo dojde dál, má víc i za vteřinu, a hlídá to test. Délka hry zůstala zhruba stejná (ve zkoušce robot potřeboval 25 až 27 pokusů).
 
@@ -201,7 +203,7 @@ Obchod se ukáže až po první výhře a jen na ostrově. Na kartě po pokusu, 
 - **Zvířata jsou jen na klientovi:** žádný Humanoid, jeden díl na zvíře, jedna společná smyčka, která jimi hýbe naráz (`workspace:BulkMoveTo`). Nejvýš 54 vlastních a 8 z každého cizího stáda. Číslo nad stádem říká skutečný počet.
 - **Cesta je data a kulisa.** Seznam v `Balance.Tracks` říká, co stojí na kolika procentech. Klient staví jen to, co je blízko, a za hráčem to bere pryč.
 - **Mapa:** šest drah vedle sebe, 1 200 studů. U každé dráhy ostrov a start. Mění se jen kulisa, takže nový svět nepotřebuje novou mapu.
-- **Hráčova postava** běží za stádem a řídí ji hra, chodit volně jde jen na ostrově a u cedulí.
+- **Hráčova postava** běží za stádem a řídí ji hra. V prototypu se volně nechodí; jak se dostat na ostrov, se rozhodne v kroku 2.
 
 ### Postup po krocích
 

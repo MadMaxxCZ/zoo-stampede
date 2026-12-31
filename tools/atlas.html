@@ -1,0 +1,258 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas id="a" width="1024" height="1024"></canvas><script>
+// All drawings of the game, cells of 256 px, four in a row (see Shared/Art.lua).
+// Open with ?f=0 for assets/ui/atlas.png and ?f=1 for assets/ui/atlas_step.png: the same
+// cells with the other leg forward, the game swaps them while the herd runs.
+// Animals face the player when they stand; ?b=1 draws them from behind for running
+// (assets/ui/atlas_back.png and atlas_back_step.png). Feet at y = 118 of 128.
+const F = +(new URLSearchParams(location.search).get("f") || 0);
+const INK = "#1d2433";
+const cv = document.getElementById("a"), c = cv.getContext("2d");
+c.lineJoin = "round"; c.lineCap = "round";
+
+const mix = (hex, k) => "#" + [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, "0"); }).join("");
+
+// a soft, round volume: light from the upper left, darker rim below, ink line around
+function solid(path, col, x, y, r, line = 4.2) {
+  const g = c.createRadialGradient(x - r * 0.45, y - r * 0.55, r * 0.05, x, y, r * 1.25);
+  g.addColorStop(0, mix(col, 0.42)); g.addColorStop(0.45, col); g.addColorStop(1, mix(col, -0.24));
+  c.beginPath(); path(); c.fillStyle = g; c.fill();
+  if (line) { c.strokeStyle = INK; c.lineWidth = line; c.stroke(); }
+}
+const oval = (col, x, y, rx, ry, rot = 0, line) => solid(() => c.ellipse(x, y, rx, ry, rot, 0, 7), col, x, y, Math.max(rx, ry), line);
+const box = (col, x, y, w, h, r, line) => solid(() => c.roundRect(x - w / 2, y - h / 2, w, h, r), col, x, y, Math.max(w, h) / 2, line);
+const shape = (col, x, y, r, fn, line) => solid(fn, col, x, y, r, line);
+const flat = (col, x, y, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fillStyle = col; c.fill(); };
+const stroke = (col, w, fn, ink = true) => { c.beginPath(); fn(); if (ink) { c.strokeStyle = INK; c.lineWidth = w + 6; c.stroke(); } c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+const shine = (x, y, rx, ry, rot = -0.5, a = 0.5) => flat(`rgba(255,255,255,${a})`, x, y, rx, ry, rot);
+
+// big friendly eyes with two sparks
+function eyes(x, y, gap, r, lid) {
+  for (const s of [-1, 1]) {
+    oval("#ffffff", x + s * gap, y, r, r * 1.14, 0, 2.6);
+    flat(INK, x + s * gap - s * r * 0.12, y + r * 0.14, r * 0.66, r * 0.76);
+    flat("#ffffff", x + s * gap - s * r * 0.12 - r * 0.2, y - r * 0.18, r * 0.27, r * 0.27);
+    flat("#ffffff", x + s * gap - s * r * 0.12 + r * 0.22, y + r * 0.42, r * 0.13, r * 0.13);
+    if (lid) stroke(lid, 2, () => { c.moveTo(x + s * gap - r, y - r * 1.25); c.quadraticCurveTo(x + s * gap, y - r * 1.75, x + s * gap + r, y - r * 1.25); }, false);
+  }
+}
+const blush = (x, y, gap) => { for (const s of [-1, 1]) flat("rgba(255,92,120,.45)", x + s * gap, y, 4.6, 2.8); };
+
+// a leg with a foot; the lifted one is shorter and shows the sole
+function leg(col, foot, x, top, w, up) {
+  const bottom = up ? 108 : 118;
+  box(col, x, (top + bottom - 4) / 2, w, bottom - top - 4, w * 0.42);
+  box(foot, x, bottom - 5, w + 3, 11, 5);
+  if (up) flat(mix(foot, -0.35), x, bottom - 3.5, w * 0.34, 2.4);
+}
+const sway = F ? 1 : -1;
+
+const GOLD = "#ffc421";
+const LOOK = {
+  hen(g) {
+    const body = g ? GOLD : "#f7f8fc", wing = g ? "#ffd75a" : "#ffffff", orange = "#ff9d2e";
+    for (const [s, up] of [[-1, F === 1], [1, F === 0]]) {
+      const x = 64 + s * 11, y = up ? 108 : 117;
+      stroke(orange, 4.5, () => { c.moveTo(x, 96); c.lineTo(x, y - 3); });
+      stroke(orange, 3.5, () => { c.moveTo(x - 6, y); c.lineTo(x, y - 3); c.lineTo(x + 6, y); c.moveTo(x, y - 3); c.lineTo(x, y + 1); });
+    }
+    // comb behind the head
+    for (const [x, y, r] of [[52, 22, 7], [64, 16, 8.5], [76, 22, 7]]) oval(g ? "#ff8a1f" : "#ff3f3f", x + sway, y, r, r + 1);
+    oval(body, 64, 76, 31, 27);
+    oval(body, 64, 41, 23, 24);
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 29, 70); c.rotate(s * (F ? 0.55 : 0.18)); oval(wing, s * 3, 9, 10, 19); stroke(mix(wing, -0.2), 2, () => { c.moveTo(s * 3 - 4, 16); c.lineTo(s * 3 + 3, 22); }, false); c.restore(); }
+    // tail feathers
+    for (const a of [-0.62, 0.62, 0]) { c.save(); c.translate(64, 101); c.rotate(a * 1.25 + sway * 0.08); oval(wing, 0, -9, 5.5, 11); c.restore(); }
+    eyes(64, 38, 9.5, 6.6);
+    shape("#ffad2b", 64, 52, 9, () => { c.moveTo(55, 49); c.quadraticCurveTo(64, 44, 73, 49); c.quadraticCurveTo(68, 58, 64, 59); c.quadraticCurveTo(60, 58, 55, 49); c.closePath(); }, 3);
+    oval(g ? "#ff8a1f" : "#ff3f3f", 64, 62, 4, 5.5, 0, 2.6);
+    blush(64, 49, 17);
+    shine(52, 26, 6, 3.4);
+  },
+  goat(g) {
+    const fur = g ? GOLD : "#f3dfbd", dark = g ? "#d99a00" : "#8a6440", horn = g ? "#fff2ae" : "#b8946c";
+    leg(fur, dark, 46, 84, 13, F === 1); leg(fur, dark, 82, 84, 13, F === 0);
+    for (const s of [-1, 1]) {
+      shape(horn, 64 + s * 24, 16, 24, () => { c.moveTo(64 + s * 7, 28); c.quadraticCurveTo(64 + s * 14, 2, 64 + s * 40, 6); c.quadraticCurveTo(64 + s * 24, 13, 64 + s * 21, 31); c.closePath(); });
+      for (const k of [0, 1]) stroke(mix(horn, -0.3), 1.8, () => { c.moveTo(64 + s * (13 + k * 8), 17 - k * 6); c.lineTo(64 + s * (19 + k * 8), 23 - k * 8); }, false);
+    }
+    oval(fur, 64, 78, 29, 26);
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 20, 40); c.rotate(s * (0.28 + (F ? 0.16 : 0))); oval(fur, s * 13, 0, 15, 7.5); flat("#f59aa6", s * 14, 0.5, 9, 3.6); c.restore(); }
+    oval(fur, 64, 44, 23, 23);
+    oval(mix(fur, 0.45), 64, 57, 14, 10, 0, 3);
+    for (const s of [-1, 1]) flat(INK, 64 + s * 4.5, 55, 2, 2.6);
+    stroke(INK, 2, () => { c.moveTo(58, 61); c.quadraticCurveTo(64, 65, 70, 61); }, false);
+    shape(mix(fur, 0.5), 64, 72, 9, () => { c.moveTo(57, 66); c.quadraticCurveTo(64, 68, 71, 66); c.quadraticCurveTo(68 + sway * 2, 80, 64 + sway * 2, 84); c.quadraticCurveTo(58, 78, 57, 66); c.closePath(); }, 3);
+    eyes(64, 39, 10, 6.6);
+    blush(64, 50, 17);
+    oval(fur, 64 + sway * 3, 90, 7, 10, sway * 0.4);
+    shine(53, 30, 6, 3.4); shine(46, 68, 6, 9, 0.5, 0.35);
+  },
+  cow(g) {
+    const hide = g ? GOLD : "#fbfbff", spot = g ? "#e09a00" : "#3d3647", hoof = g ? "#c98a00" : "#4a4252", pink = g ? "#ffe08a" : "#ffabb8";
+    leg(hide, hoof, 40, 84, 17, F === 1); leg(hide, hoof, 88, 84, 17, F === 0);
+    for (const s of [-1, 1]) shape("#ffedbb", 64 + s * 24, 16, 16, () => { c.moveTo(64 + s * 13, 28); c.quadraticCurveTo(64 + s * 34, 24, 64 + s * 29, 5); c.quadraticCurveTo(64 + s * 17, 14, 64 + s * 8, 22); c.closePath(); });
+    box(hide, 64, 77, 80, 52, 23);
+    const clip = () => { c.save(); c.beginPath(); c.roundRect(24, 51, 80, 52, 23); c.clip(); };
+    clip(); flat(spot, 34, 70, 15, 18, 0.5); flat(spot, 97, 88, 17, 14, -0.3); flat(spot, 56, 104, 14, 8); c.restore();
+    c.beginPath(); c.roundRect(24, 51, 80, 52, 23); c.strokeStyle = INK; c.lineWidth = 4.2; c.stroke();
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 24, 37); c.rotate(s * (0.1 + (F ? 0.2 : 0))); oval(hide, s * 13, 0, 15, 9); flat(pink, s * 14, 0.5, 9, 4.6); c.restore(); }
+    box(hide, 64, 42, 50, 44, 20);
+    c.save(); c.beginPath(); c.roundRect(39, 20, 50, 44, 20); c.clip(); flat(spot, 79, 28, 14, 15, 0.4); c.restore();
+    c.beginPath(); c.roundRect(39, 20, 50, 44, 20); c.stroke();
+    oval(pink, 64, 57, 21, 13);
+    for (const s of [-1, 1]) flat(mix(pink, -0.5), 64 + s * 8, 55, 3, 4, s * 0.3);
+    stroke(INK, 2.2, () => { c.moveTo(56, 63); c.quadraticCurveTo(64, 68, 72, 63); }, false);
+    eyes(64, 36, 11, 6.8);
+    stroke(hide, 4.5, () => { c.moveTo(97, 68); c.quadraticCurveTo(116, 70, 113 + sway * 4, 90); });
+    oval(spot, 113 + sway * 4, 93, 5.5, 7.5, -sway * 0.3);
+    shine(47, 27, 6, 3.4); shine(38, 88, 5, 9, 0.5, 0.35);
+  },
+  rhino(g) {
+    const skin = g ? GOLD : "#a3adc4", toe = g ? "#ffe59a" : "#e6e0d2";
+    for (const [x, up] of [[38, F === 1], [90, F === 0]]) { leg(skin, mix(skin, -0.18), x, 80, 23, up); for (const k of [-7, 0, 7]) flat(toe, x + k, up ? 105 : 115, 2.8, 2.6); }
+    box(skin, 64, 75, 94, 58, 27);
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 25, 25); c.rotate(s * (0.35 + (F ? 0.18 : 0))); oval(skin, s * 3, -4, 9, 14); flat("#f59aa6", s * 3, -3, 4.2, 8); c.restore(); }
+    box(skin, 64, 41, 56, 46, 22);
+    shape("#fff1d2", 64, 26, 24, () => { c.moveTo(53, 47); c.quadraticCurveTo(58, 16, 72, 3); c.quadraticCurveTo(70, 27, 76, 47); c.quadraticCurveTo(64, 54, 53, 47); c.closePath(); });
+    oval(mix(skin, 0.18), 64, 58, 23, 11);
+    for (const s of [-1, 1]) flat(INK, 64 + s * 10, 57, 2.6, 3.2);
+    shape("#fff1d2", 64, 45, 8, () => { c.moveTo(58, 54); c.quadraticCurveTo(61, 40, 68, 38); c.quadraticCurveTo(68, 47, 70, 54); c.closePath(); }, 3);
+    eyes(64, 33, 17, 6, mix(skin, -0.45));
+    stroke(mix(skin, -0.3), 2.6, () => { c.moveTo(27, 70); c.quadraticCurveTo(46, 82, 64, 74); c.quadraticCurveTo(82, 82, 101, 70); }, false);
+    stroke(skin, 4.5, () => { c.moveTo(105, 68); c.quadraticCurveTo(120, 70, 118 + sway * 3, 86); });
+    oval(mix(skin, -0.3), 118 + sway * 3, 89, 4.5, 6);
+    shine(42, 58, 10, 4.6); shine(48, 24, 5, 3);
+  },
+  eleph(g) {
+    const skin = g ? GOLD : "#8fb0ea", ear = g ? "#ffd75a" : "#a5c1f2", inside = g ? "#ffe9a8" : "#ffb8c6", toe = g ? "#fff0b8" : "#eef2fb";
+    for (const [x, up] of [[36, F === 1], [92, F === 0]]) { leg(skin, mix(skin, -0.16), x, 80, 27, up); for (const k of [-8, 0, 8]) flat(toe, x + k, up ? 104 : 114, 3.4, 3.4); }
+    box(skin, 64, 77, 92, 56, 28);
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 24, 38); c.rotate(s * (F ? 0.13 : -0.05)); oval(ear, s * 18, 6, 21, 29, s * 0.18); flat(inside, s * 19, 8, 12, 19, s * 0.18); c.restore(); }
+    oval(skin, 64, 39, 31, 31);
+    for (const s of [-1, 1]) shape("#fff6e2", 64 + s * 16, 66, 10, () => { c.moveTo(64 + s * 9, 57); c.quadraticCurveTo(64 + s * 25, 66, 64 + s * 22, 78); c.quadraticCurveTo(64 + s * 12, 72, 64 + s * 7, 64); c.closePath(); }, 3);
+    stroke(skin, 12, () => { c.moveTo(64, 50); c.bezierCurveTo(64, 74, 62, 90, 78 + sway * 3, 90); c.quadraticCurveTo(90 + sway * 3, 90, 88 + sway * 4, 79); });
+    for (const y of [62, 71]) stroke(mix(skin, -0.25), 2, () => { c.moveTo(59, y); c.quadraticCurveTo(64, y + 3, 69, y); }, false);
+    eyes(64, 37, 13, 7.2);
+    blush(64, 50, 21);
+    for (const k of [-4, 0, 4]) stroke(mix(skin, -0.4), 1.8, () => { c.moveTo(64 + k, 14); c.quadraticCurveTo(64 + k * 1.6, 7, 64 + k * 2.4, 8); }, false);
+    shine(47, 22, 7.5, 4); shine(27, 68, 5, 10, 0.5, 0.35);
+  },
+  // the zookeeper, from behind: cap, hair, backpack, swinging arms, sneakers
+  kid() {
+    const skin = "#ffcb96", shirt = "#ff5a2e", jeans = "#3457a8", cap = "#2fb457", pack = "#ffc421", hair = "#7a4324";
+    for (const [x, up] of [[53, F === 1], [75, F === 0]]) {
+      const b = up ? 108 : 118;
+      box(jeans, x, (86 + b - 8) / 2, 16, b - 94, 6);
+      box("#ffffff", x, b - 7, 20, 13, 6);
+      box(up ? "#e23b3b" : "#d8dce8", x, b - 2.5, 20, 5, 2.5, 2.4);
+    }
+    for (const s of [-1, 1]) {
+      const forward = (s < 0) === (F === 1);
+      c.save(); c.translate(64 + s * 21, 64); c.rotate(-s * (forward ? 0.62 : 0.2));
+      box(shirt, 0, 6, 14, 18, 7); box(skin, 0, 20, 11, 17, 5.5); oval(skin, 0, 29, 6.5, 6.5);
+      c.restore();
+    }
+    box(shirt, 64, 74, 44, 40, 15);
+    box(pack, 64, 76, 30, 30, 11);
+    box(mix(pack, -0.12), 64, 83, 20, 12, 5, 2.6);
+    for (const s of [-1, 1]) stroke(mix(pack, -0.35), 3, () => { c.moveTo(64 + s * 10, 62); c.lineTo(64 + s * 15, 56); }, false);
+    flat(INK, 64, 80, 2.2, 2.2);
+    for (const s of [-1, 1]) oval(skin, 64 + s * 23, 43, 6, 7.5);
+    oval(skin, 64, 40, 23, 22);
+    shape(hair, 64, 40, 24, () => { c.moveTo(41, 36); c.quadraticCurveTo(41, 58, 52, 56); c.quadraticCurveTo(55, 63, 61, 58); c.quadraticCurveTo(66, 65, 71, 58); c.quadraticCurveTo(78, 62, 79, 55); c.quadraticCurveTo(89, 54, 87, 36); c.closePath(); });
+    shape(cap, 64, 27, 26, () => { c.moveTo(39, 38); c.bezierCurveTo(37, 2, 91, 2, 89, 38); c.quadraticCurveTo(64, 45, 39, 38); c.closePath(); });
+    stroke(mix(cap, -0.28), 2.2, () => { c.moveTo(64, 11); c.quadraticCurveTo(58, 25, 57, 38); c.moveTo(64, 11); c.quadraticCurveTo(70, 25, 71, 38); }, false);
+    oval(mix(cap, -0.15), 64, 11, 4.5, 3.4, 0, 2.4);
+    box(mix(cap, -0.2), 64, 39, 20, 8, 4, 2.6);
+    shine(50, 21, 7, 4);
+  },
+};
+
+// The same animals seen from behind, for running away from the player (?b=1): the head is
+// farther than the body, so the body is drawn over the neck and the tail comes last.
+const BACK = {
+  hen(g) {
+    const body = g ? GOLD : "#f7f8fc", wing = g ? "#ffd75a" : "#ffffff", orange = "#ff9d2e";
+    for (const [s, up] of [[-1, F === 1], [1, F === 0]]) {
+      const x = 64 + s * 12, y = up ? 108 : 117;
+      stroke(orange, 4.5, () => { c.moveTo(x, 96); c.lineTo(x, y - 3); });
+      stroke(orange, 3.5, () => { c.moveTo(x - 6, y); c.lineTo(x, y - 3); c.lineTo(x + 6, y); });
+    }
+    for (const [x, y, r] of [[64, 13, 8.5], [64, 24, 8]]) oval(g ? "#ff8a1f" : "#ff3f3f", x, y, r, r + 1);
+    oval(body, 64, 41, 21, 22);
+    oval(body, 64, 76, 32, 29);
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 29, 66); c.rotate(s * (F ? 0.6 : 0.2)); oval(wing, s * 3, 10, 10, 20); stroke(mix(wing, -0.2), 2, () => { c.moveTo(s * 3 - 4, 18); c.lineTo(s * 3 + 3, 24); }, false); c.restore(); }
+    for (const a of [-0.75, 0.75, 0]) { c.save(); c.translate(64, 84); c.rotate(a + sway * 0.12); oval(wing, 0, -15, 7.5, 18); stroke(mix(wing, -0.18), 2, () => { c.moveTo(0, -25); c.lineTo(0, -7); }, false); c.restore(); }
+    shine(54, 27, 6, 3.4); shine(45, 68, 5, 9, 0.5, 0.35);
+  },
+  goat(g) {
+    const fur = g ? GOLD : "#f3dfbd", dark = g ? "#d99a00" : "#8a6440", horn = g ? "#fff2ae" : "#b8946c";
+    leg(fur, dark, 46, 84, 13, F === 1); leg(fur, dark, 82, 84, 13, F === 0);
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 18, 40); c.rotate(s * (0.28 + (F ? 0.16 : 0))); oval(fur, s * 13, 0, 15, 7.5); c.restore(); }
+    oval(fur, 64, 41, 21, 22);
+    for (const s of [-1, 1]) {
+      shape(horn, 64 + s * 24, 16, 24, () => { c.moveTo(64 + s * 5, 27); c.quadraticCurveTo(64 + s * 12, 2, 64 + s * 40, 6); c.quadraticCurveTo(64 + s * 24, 13, 64 + s * 19, 30); c.closePath(); });
+      for (const k of [0, 1]) stroke(mix(horn, -0.3), 1.8, () => { c.moveTo(64 + s * (11 + k * 8), 16 - k * 5); c.lineTo(64 + s * (17 + k * 8), 22 - k * 7); }, false);
+    }
+    oval(fur, 64, 79, 30, 27);
+    c.save(); c.translate(64, 74); c.rotate(sway * 0.25); shape(mix(fur, 0.45), 0, -8, 12, () => { c.moveTo(-7, 3); c.quadraticCurveTo(-10, -12, 0, -19); c.quadraticCurveTo(10, -12, 7, 3); c.quadraticCurveTo(0, 8, -7, 3); c.closePath(); }, 3.4); c.restore();
+    shine(55, 27, 6, 3.4); shine(46, 70, 6, 9, 0.5, 0.35);
+  },
+  cow(g) {
+    const hide = g ? GOLD : "#fbfbff", spot = g ? "#e09a00" : "#3d3647", hoof = g ? "#c98a00" : "#4a4252", pink = g ? "#ffe08a" : "#ffabb8";
+    leg(hide, hoof, 40, 84, 17, F === 1); leg(hide, hoof, 88, 84, 17, F === 0);
+    for (const s of [-1, 1]) shape("#ffedbb", 64 + s * 24, 16, 16, () => { c.moveTo(64 + s * 11, 28); c.quadraticCurveTo(64 + s * 32, 24, 64 + s * 28, 5); c.quadraticCurveTo(64 + s * 16, 14, 64 + s * 7, 22); c.closePath(); });
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 20, 38); c.rotate(s * (0.1 + (F ? 0.2 : 0))); oval(hide, s * 13, 0, 15, 9); c.restore(); }
+    box(hide, 64, 40, 46, 40, 19);
+    c.save(); c.beginPath(); c.roundRect(41, 20, 46, 40, 19); c.clip(); flat(spot, 49, 28, 13, 14, 0.4); c.restore();
+    c.beginPath(); c.roundRect(41, 20, 46, 40, 19); c.stroke();
+    box(hide, 64, 77, 82, 54, 25);
+    c.save(); c.beginPath(); c.roundRect(23, 50, 82, 54, 25); c.clip(); flat(spot, 36, 66, 17, 17, 0.5); flat(spot, 96, 86, 18, 16, -0.3); flat(spot, 40, 104, 13, 8); c.restore();
+    c.beginPath(); c.roundRect(23, 50, 82, 54, 25); c.strokeStyle = INK; c.lineWidth = 4.2; c.stroke();
+    stroke(hide, 5, () => { c.moveTo(64, 57); c.quadraticCurveTo(63 - sway * 2, 74, 64 + sway * 9, 89); });
+    oval(spot, 64 + sway * 10, 93, 6, 9, -sway * 0.3);
+    shine(50, 27, 6, 3.4); shine(84, 62, 6, 8, -0.5, 0.35);
+  },
+  rhino(g) {
+    const skin = g ? GOLD : "#a3adc4";
+    for (const [x, up] of [[38, F === 1], [90, F === 0]]) leg(skin, mix(skin, -0.18), x, 80, 23, up);
+    shape("#fff1d2", 64, 14, 14, () => { c.moveTo(56, 28); c.quadraticCurveTo(58, 10, 70, 2); c.quadraticCurveTo(68, 16, 73, 28); c.closePath(); });
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 23, 27); c.rotate(s * (0.35 + (F ? 0.18 : 0))); oval(skin, s * 3, -4, 9, 14); c.restore(); }
+    box(skin, 64, 40, 52, 42, 21);
+    box(skin, 64, 76, 94, 58, 28);
+    stroke(mix(skin, -0.3), 2.6, () => { c.moveTo(26, 62); c.quadraticCurveTo(44, 56, 52, 66); c.moveTo(102, 62); c.quadraticCurveTo(84, 56, 76, 66); }, false);
+    stroke(skin, 5, () => { c.moveTo(64, 66); c.quadraticCurveTo(64, 78, 64 + sway * 8, 87); });
+    oval(mix(skin, -0.3), 64 + sway * 9, 90, 5, 7);
+    shine(42, 60, 10, 4.6); shine(50, 27, 5, 3);
+  },
+  eleph(g) {
+    const skin = g ? GOLD : "#8fb0ea", ear = g ? "#ffd75a" : "#a5c1f2";
+    for (const [x, up] of [[36, F === 1], [92, F === 0]]) leg(skin, mix(skin, -0.16), x, 80, 27, up);
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 24, 38); c.rotate(s * (F ? 0.13 : -0.05)); oval(ear, s * 18, 6, 21, 29, s * 0.18); c.restore(); }
+    oval(skin, 64, 38, 29, 29);
+    box(skin, 64, 79, 90, 54, 27);
+    stroke(skin, 6, () => { c.moveTo(64, 66); c.quadraticCurveTo(64, 80, 64 + sway * 9, 90); });
+    oval(mix(skin, -0.4), 64 + sway * 10, 93, 5.5, 7.5);
+    for (const k of [-4, 0, 4]) stroke(mix(skin, -0.4), 1.8, () => { c.moveTo(64 + k, 14); c.quadraticCurveTo(64 + k * 1.6, 7, 64 + k * 2.4, 8); }, false);
+    shine(50, 22, 7.5, 4); shine(32, 68, 5, 10, 0.5, 0.35);
+  },
+};
+
+const DRAW = new URLSearchParams(location.search).has("b") ? BACK : LOOK;
+function cell(i, fn) { c.save(); c.translate((i % 4) * 256, Math.floor(i / 4) * 256); c.beginPath(); c.rect(0, 0, 256, 256); c.clip(); c.scale(2, 2); fn(); c.restore(); }
+const names = ["hen", "goat", "cow", "rhino", "eleph"];
+names.forEach((t, i) => cell(i, () => DRAW[t](false)));
+names.forEach((t, i) => cell(5 + i, () => {
+  DRAW[t](true);
+  for (const [x, y, r] of [[18, 30, 8], [112, 52, 6], [104, 14, 5]]) { c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = k % 2 ? r * 0.32 : r; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.closePath(); c.fillStyle = "#fffbe0"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+}));
+cell(10, () => LOOK.kid());
+// a tree: trunk and a crown of round leaf clumps
+cell(11, () => {
+  box("#9a6436", 64, 98, 18, 40, 6);
+  stroke("#7a4a26", 2, () => { c.moveTo(60, 88); c.lineTo(60, 112); }, false);
+  for (const [x, y, r, col] of [[36, 72, 26, "#3f9e3a"], [92, 72, 26, "#3f9e3a"], [64, 74, 30, "#47ad40"], [44, 46, 28, "#55bd48"], [86, 46, 27, "#55bd48"], [64, 32, 30, "#68cc52"]]) oval(col, x, y, r, r - 2);
+  for (const [x, y] of [[52, 22], [34, 40], [80, 36]]) shine(x, y, 8, 4.5, -0.6, 0.32);
+});
+cell(12, () => { for (const [x, y, w, h] of [[34, 72, 34, 22], [64, 60, 40, 36], [96, 74, 30, 20]]) { c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fillStyle = "rgba(255,255,255,.95)"; c.fill(); } });
+</script>

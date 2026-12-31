@@ -4,7 +4,7 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 
 ## Další krok
 
-**Zkouška 54 zvířat na telefonu** (`workspace.HerdTest = 54`), pak krok 1 z plánu uzavře 1. brána: David i Adam si dají přes 10 pokusů, aniž jim to někdo řekne.
+**Max, David a Adam zkusí lobby** (postavené 31. 12. 2026 podle `docs/superpowers/specs/2026-12-31-lobby-design.md`): vylepšit se na ceduli, přejít startovní čáru, po běhu znovu. Potom zkouška na telefonu (snímky s plným stádem a zahrádkami) a 1. brána z plánu.
 
 ## Hotové
 
@@ -13,16 +13,40 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 
 - 31. 12. 2026: kód prototypu (server, stádo, brány a zdi, karta, cedule, mapa ze skriptu). Pravidla běží po krocích (`Rules.ramOne`), takže klient a server počítají stejně; 2468 kontrol prošlo v Lune. Založené místo `Zoo Stampede` (ID ve `forge.json`).
 
+- 31. 12. 2026: po Maxově zkoušce jedno ovládání. Zrušené chození a cedule; startovní obrazovka se třemi vylepšeními s popisem a tlačítkem `RUN`, karta po pokusu je na ní. V Play na počítači prošlo: RUN myší i mezerníkem, nákup myší i klávesou, dva pokusy.
+
+- 31. 12. 2026: vzhled podle webové zkoušky (pruhovaná cesta a tráva, stromy, mraky, dřevěné zdi, světlo, startovní okno s paprsky).
+
+- 31. 12. 2026: zvířata jako modely z Blenderu (5 druhů a zlaté varianty, jeden `MeshPart` na zvíře, 1 900 až 2 700 trojúhelníků). Skript `tools/animals_model.py`, soubor `assets/animals.fbx`, asset `83730752698565` pod skupinou, ve hře `ReplicatedStorage.Animals` (uložené v místě, ne v repu).
+
+- 31. 12. 2026: zvuky (`Controllers/Sfx`, knihovna Robloxu) a rozbíjení zdí (`Controllers/Fx`): prkna během nárazů vypadávají, při proražení výbuch, prach, jiskry, konfety a záblesk. V Play na počítači vyfoceno, v konzoli bez chyb.
+
+- 31. 12. 2026: **vzhled jako na webu** (klukům se líbil víc než 3D): kresby z webové zkoušky (`assets/ui/atlas.png`, asset `96021062844511` pod skupinou) místo 3D zvířat, kreslená postava místo avatara, stejná kamera, ploché světlo a barvy, velká čísla, vyskakující `+4`, `x2`, `GOLDEN!`. V Play na počítači prošlo: brány, klec, rozbití zdi, „SO CLOSE!“, nákup HORNS; na simulovaném iPhonu 13 okno a 10 slonů. Konzole bez chyb.
+
+
+- 31. 12. 2026: ozdoby (vlaječky, brána, plůtek, keře, balonky) Max odmítl a jsou pryč: chce lepší zvířata a postavu, ne víc věcí. Zvířata a kluk překreslení (`tools/atlas.html`): ohlížejí se, mají obličeje a stínování, chůze ze dvou obrázků (`atlas.png`, `atlas_step.png`, assety `105600781686679` a `116798145744930`). Karta MONEY má kreslený pytel. V Play na počítači prohlédnuto.
+- 31. 12. 2026: při běhu chodila zvířata „pozpátku“ (byla čelem k hráči, a běžela od něj). Teď se při běhu kreslí zezadu (`atlas_back.png`, `atlas_back_step.png`, assety `79448856397954` a `100043062420101`), čelem jsou, jen když stojí nebo sedí. V Play na počítači viděné slepice.
+
+- 31. 12. 2026: **lobby se zahrádkami** místo startovního okna: plácek za čárou, brána START, tři cedule, 20 zahrádek se jménem, stádo za hráčem, jedna cesta, rychlost chůze 32, server pro 20 hráčů. V Play na počítači (jeden hráč) prošlo: přechod čáry, prohra se `SO CLOSE!`, návrat, nákup kliknutím na ceduli, výhra.
+- 31. 12. 2026: po Maxově zkoušce: tři cedule pohromadě a hezčí (svítí, `UPGRADE!`, konfety po koupi), bohatší zahrádky, vlastní avatar s obrysem místo kresleného kluka, pryč čára vedle postavy (kresby si v atlasu zasahovaly do sousedního pole). Po běhu se hráč vrací na stejné místo jako po připojení, jinak se cedule MONEY ořízla. V Play na počítači prošlo: cedule, zahrádky, běh, návrat, koupě HERD. Snímkovací nástroj nezachytí popisky s `AlwaysOnTop`.
+- 31. 12. 2026: zahrádky předělané podle Maxe: kreslené (obrázek `90078042972930` pod skupinou), v kruhu kolem náměstí místo dvou řad, zvířata menší (slepice v lobby i v běhu pod hráčem). V Play na počítači prošlo. Neprohlédnutý přeběh stáda do zahrádky po výhře; na telefonu změřit 20 zahrádek. Obrázek pro skupinu se nahrává přes Open Cloud s `groupId`, nástroj `upload_image` ho dá na osobní účet a ve hře se nenačte.
+
 ## Netestované
 
-- Ve Studiu v Play (na počítači) prošlo: rozběh, brána, náraz do zdi, karta, nákup HORNS, výhra se zlatou kozou na ostrově, `NEXT`. **Netestované:** tažení prstem a myší, klávesy během běhu jen krátce, dva hráči, telefon, výkon. Zvuky a fanfára v prototypu chybí. Cizí stáda na vedlejší dráze se nekreslí.
+- **Lobby:** dva a víc hráčů (cizí stáda a zahrádky), 20 hráčů, telefon (dotyk, výška obrazovky, snímky), otáčení kamerou, klávesa E u cedule, přeběh stáda do zahrádky po výhře (kamera), respawn během běhu. `rules_test.lua` po změně `PlayersPerServer` neběžel (na počítači není `lune`).
+- **Zvuky poslechem** (v Play se jen načetly), hlasitosti. Slepice a kráva vlastní hlas nemají.
+- Výkon: 54 kreslených zvířat, stromy a rozbití zdi **změřit na telefonu**. Zlaté zvíře v kleci, ostrov a okno po výhře v kresleném vzhledu neprohlédnuté.
+- Atlas se po nahrání poprvé načítal dlouho (byly vidět jen stíny). Ověřit na telefonu, jestli nestojí za `PreloadAsync`.
+- Nová obrazovka na telefonu a v nízkém okně; tlačítko `NEXT` po výhře; číslo síly vedle postavy (nástroj na snímky ho nezachytí).
+- Starší zkouška ve Studiu (před novým ovládáním) prošla: rozběh, brána, náraz do zdi, karta, nákup HORNS, výhra se zlatou kozou na ostrově, `NEXT`. **Netestované:** tažení prstem a myší, klávesy během běhu jen krátce, dva hráči, telefon, výkon. Cizí stáda na vedlejší dráze se nekreslí.
 - `rules_test.lua` ve Studiu (běžel jen v Lune).
 - Webová zkouška na skutečném telefonu (běžela v Chrome ve velikosti telefonu).
 - 54 zvířat najednou na telefonu v Robloxu. **Zkusit hned v prototypu**, na tom stojí celá hra.
 
 ## Čeká na Maxe
 
-- Uložit místo ve Studiu (Ctrl+S) a zahrát si prototyp.
+- Uložit místo ve Studiu (Ctrl+S) a zahrát si nové ovládání.
+- Posoudit kreslený vzhled, zvuky a rozbíjení zdí.
 - Kdy začít: doporučení je po vydání Elevator Heist.
 - `releaseBy` ve `forge.json` je prázdné: termín vydání není určený.
 - Otázky pro kluky jsou na konci `docs/PLAN.md`.

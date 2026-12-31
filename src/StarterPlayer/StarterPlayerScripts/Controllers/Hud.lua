@@ -1,22 +1,33 @@
--- Money, the bar of the way, the big number beside the player, the signs and the card.
+-- Money, the bar of the way, the big number beside the player, the card with what the last
+-- run paid and the RUN button of the lobby. The upgrades are signs in the lobby (Lobby).
+-- Everything is clicked or tapped; 1 2 3 buy on a keyboard. Space stays for jumping.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
+local Art = require(ReplicatedStorage.Shared.Art)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Herd = require(script.Parent.Herd)
 
 local Hud = {}
 
+-- two soft pictures behind the cards (uploaded for Elevator Heist)
+local GLOW = "rbxassetid://138706139914568"
+local RAYS = "rbxassetid://128297489846041"
 local INK = Color3.fromRGB(29, 36, 51)
 local SUN = Color3.fromRGB(255, 201, 40)
 local GO = Color3.fromRGB(53, 183, 41)
-local GREY = Color3.fromRGB(125, 135, 152)
 local WHITE = Color3.new(1, 1, 1)
 
 local player = Players.LocalPlayer
-local gui, money, hint, bar, fill, best, percent, goldMark, power, powerBoard, card
-local cardTitle, cardPay, cardSay, cardButton
-local signs = {}
-local pressed -- the connection of the card button
+local gui, money, hint, bar, fill, best, percent, goldMark, power, powerBoard
+local menu, body, title, pay, say, powerLine, runButton, runLabel, menuKeys, bottom
+local popGui
+local scales = {}
+local won = false -- the button says NEXT after a win
+local again = false -- it says RUN AGAIN after a run
+local shownCard = 0
 
 local function make(class, props, parent)
 	local instance = Instance.new(class)
@@ -65,81 +76,196 @@ function Hud.progress(value, record, special)
 end
 
 -- The big number beside the player
-function Hud.power(root, value)
-	if powerBoard.Adornee ~= root then
-		powerBoard.Adornee = root
+-- the number beside the zookeeper, on the side where there is room
+function Hud.power(kid, value, left)
+	if powerBoard.Adornee ~= kid then
+		powerBoard.Adornee = kid
 	end
-	powerBoard.Enabled = root ~= nil
+	powerBoard.Enabled = kid ~= nil
+	powerBoard.StudsOffset = Vector3.new(if left then -6.5 else 6.5, 0, 3)
 	power.Text = Rules.format(value)
 end
 
-local function times(value)
-	return "x" .. string.format(if value < 10 then "%.1f" else "%.0f", value):gsub("%.0$", "")
+-- "+4" jumping up where it happened; it stays on the screen while the road runs on
+function Hud.pop(at, value, color)
+	local view = workspace.CurrentCamera
+	local spot = view:WorldToViewportPoint(at)
+	local size = view.ViewportSize
+	local px = math.min(size.X * 0.44, size.Y * 0.5) * 0.3
+	local shown = make("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(spot.X, spot.Y), Size = UDim2.fromOffset(px * 6, px), Font = Enum.Font.FredokaOne,
+		TextSize = px, Text = value, TextColor3 = color }, popGui)
+	local stroke = make("UIStroke", { Color = Art.Ink, Thickness = px * 0.11 }, shown)
+	local grow = make("UIScale", { Scale = 0.6 }, shown)
+	TweenService:Create(grow, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(shown, TweenInfo.new(0.9), { Position = UDim2.fromOffset(spot.X, spot.Y - 70) }):Play()
+	local fade = TweenInfo.new(0.25, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 0.65)
+	TweenService:Create(shown, fade, { TextTransparency = 1 }):Play()
+	TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+	task.delay(0.95, shown.Destroy, shown)
 end
 
-local SIGNS = {
-	Herd = { "HERD", function(level) return Rules.format(Rules.power(Rules.startHerd(level), 1)) end },
-	Horns = { "HORNS", function(level) return times(Rules.effect("Horns", level)) end },
-	Money = { "MONEY", function(level) return times(Rules.effect("Money", level)) end },
+local function herdPower(herdLevel, hornsLevel, stuck)
+	return Rules.format(Rules.power(Rules.startHerd(herdLevel), Rules.strength(hornsLevel, stuck)))
+end
+
+local hex = Color3.fromHex
+-- light on top, strong in the middle, dark at the bottom
+local PAINT = {
+	Green = { hex("#8CF25A"), hex("#3DC93A"), hex("#1E8A2A") },
+	Window = { hex("#63D7FF"), hex("#2D7BF5"), hex("#2142B8") },
+	Win = { hex("#FFF07A"), hex("#FFB21C"), hex("#F06A00") },
 }
 
--- boards = { Herd = part, ... } of the player's lane; the text lives on this client only
-function Hud.signs(boards, levels, cash)
-	for kind, board in boards do
-		local sign = signs[kind]
-		if not sign or sign.gui.Adornee ~= board then
-			if sign then
-				sign.gui:Destroy()
+local function colours(name)
+	local c = PAINT[name]
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, c[1]),
+		ColorSequenceKeypoint.new(0.45, c[2]),
+		ColorSequenceKeypoint.new(1, c[3]),
+	})
+end
+
+-- a card like in the best shops: gradient, thick dark outline, a pale line just inside
+local function card(class, props, parent, colour, radius)
+	props.BackgroundColor3 = WHITE
+	if class == "TextButton" then
+		props.Text = ""
+		props.AutoButtonColor = false
+	end
+	local frame = make(class, props, parent)
+	make("UICorner", { CornerRadius = UDim.new(0, radius) }, frame)
+	make("UIStroke", { Color = INK, Thickness = 5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
+	make("UIGradient", { Name = "Paint", Rotation = 90, Color = colours(colour) }, frame)
+	local rim = make("Frame", { Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10),
+		BackgroundTransparency = 1 }, frame)
+	make("UICorner", { CornerRadius = UDim.new(0, radius - 4) }, rim)
+	make("UIStroke", { Color = WHITE, Thickness = 2.5, Transparency = 0.4 }, rim)
+	return frame
+end
+
+-- the rays coming out of the point (x, y) of a card, `size` pixels across
+local function rays(parent, x, y, size, through)
+	local clip = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true }, parent)
+	local picture = make("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Image = RAYS, ImageTransparency = through }, clip)
+	make("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(size * 0.36, size * 0.36), BackgroundTransparency = 1, Image = GLOW,
+		ImageTransparency = 0.3 }, clip)
+	return picture
+end
+
+local function keyboard()
+	return UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+end
+
+local function buttonText()
+	runLabel.Text = (if won then "NEXT ▶" elseif again then "▶ RUN AGAIN" else "▶ RUN!")
+end
+
+function Hud.shop(levels, stuck, wall)
+	powerLine.Text = `Your power {herdPower(levels.Herd, levels.Horns, stuck)}   ⚔   First wall {Rules.format(wall)}`
+end
+
+-- info = { title, pay, say, win } of the run that just ended, nil before the first one
+function Hud.showMenu(info)
+	won = info ~= nil and info.win == true
+	again = info ~= nil
+	shownCard += 1
+	menu.Visible = info ~= nil
+	if info then
+		body.Color = colours(if won then "Win" else "Window")
+		title.Text = info.title or "RUN AGAIN!"
+		pay.Text = info.pay
+		say.Text = info.say or ""
+		-- the card goes away by itself, the button stays
+		local this = shownCard
+		task.delay(7, function()
+			if this == shownCard then
+				menu.Visible = false
 			end
-			local surface = make("SurfaceGui", {
-				Name = kind .. "Sign", Adornee = board, Face = Enum.NormalId.Back, ResetOnSpawn = false,
-				SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 40, LightInfluence = 0,
-			}, player.PlayerGui)
-			sign = {
-				gui = surface,
-				name = label({ Size = UDim2.fromScale(1, 0.3), Text = SIGNS[kind][1] }, surface, 4),
-				change = label({ Position = UDim2.fromScale(0.04, 0.34), Size = UDim2.fromScale(0.92, 0.26) }, surface, 4),
-				price = label({ Position = UDim2.fromScale(0.08, 0.66), Size = UDim2.fromScale(0.84, 0.3),
-					BackgroundTransparency = 0 }, surface, 4),
-			}
-			round(sign.price, 20)
-			signs[kind] = sign
-		end
-		local level = levels[kind]
-		local price = Rules.price(kind, level)
-		sign.change.Text = `{SIGNS[kind][2](level)} > {SIGNS[kind][2](level + 1)}`
-		sign.price.Text = "$" .. Rules.format(price)
-		sign.price.BackgroundColor3 = if cash >= price then GO else GREY
+		end)
+	end
+	buttonText()
+	bottom.Visible = true
+	menuKeys.Enabled = true
+end
+
+function Hud.hideMenu()
+	shownCard += 1
+	menu.Visible = false
+	bottom.Visible = false
+	menuKeys.Enabled = false
+end
+
+function Hud.steerHint()
+	local input = UserInputService.PreferredInput
+	Hud.hint(if input == Enum.PreferredInput.Touch then "Drag to steer!"
+		elseif input == Enum.PreferredInput.KeyboardAndMouse then "Move the mouse to steer!"
+		else "Steer the herd!")
+end
+
+local function scaled(frame)
+	table.insert(scales, make("UIScale", {}, frame))
+end
+
+local function rescale()
+	local size = workspace.CurrentCamera.ViewportSize
+	local scale = math.clamp(math.min((size.X - 24) / 520, size.Y / 720), 0.45, 1.3)
+	for _, one in scales do
+		one.Scale = scale
 	end
 end
 
-function Hud.hideCard()
-	if pressed then
-		pressed:Disconnect()
-		pressed = nil
+local function key(name, code, callback)
+	local action = make("InputAction", { Name = name, Type = Enum.InputActionType.Bool }, menuKeys)
+	make("InputBinding", { KeyCode = code }, action)
+	action.Pressed:Connect(callback)
+end
+
+local function buildMenu(onRun, onBuy)
+	menu = card("Frame", { Name = "Result", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.fromOffset(420, 150), Visible = false }, gui, "Window", 24)
+	body = menu.Paint
+	scaled(menu)
+	rays(menu, 210, 60, 700, 0.55)
+	title = label({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 48),
+		TextColor3 = Color3.fromRGB(255, 232, 70) }, menu, 4)
+	pay = label({ Position = UDim2.fromOffset(14, 58), Size = UDim2.new(1, -28, 0, 50),
+		TextColor3 = Color3.fromRGB(150, 255, 90) }, menu, 3.5)
+	say = label({ Position = UDim2.fromOffset(14, 112), Size = UDim2.new(1, -28, 0, 24) }, menu)
+
+	bottom = make("Frame", { Name = "Bottom", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.fromOffset(440, 104), BackgroundTransparency = 1, Visible = false }, gui)
+	scaled(bottom)
+	local pill = make("Frame", { Position = UDim2.fromOffset(20, 0), Size = UDim2.fromOffset(400, 28),
+		BackgroundColor3 = INK, BackgroundTransparency = 0.25 }, bottom)
+	round(pill, 14)
+	powerLine = label({ Position = UDim2.fromOffset(8, 2), Size = UDim2.new(1, -16, 1, -4) }, pill)
+
+	runButton = card("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(220, 70),
+		Size = UDim2.fromOffset(330, 60) }, bottom, "Green", 20)
+	rays(runButton, 165, 30, 420, 0.7)
+	runLabel = label({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 1, -10) }, runButton, 3.5)
+	runButton.Activated:Connect(onRun)
+	-- the one thing to press breathes a little
+	TweenService:Create(make("UIScale", {}, runButton),
+		TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
+
+	menuKeys = make("InputContext", { Name = "Menu", Priority = 3000, Sink = true, Enabled = false }, player.PlayerGui)
+	for kind, code in { Herd = Enum.KeyCode.One, Horns = Enum.KeyCode.Two, Money = Enum.KeyCode.Three } do
+		key("Buy" .. kind, code, function()
+			onBuy(kind)
+		end)
 	end
-	card.Visible = false
+
+	rescale()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(buttonText)
 end
 
-function Hud.pressed(again)
-	if pressed then
-		pressed:Disconnect()
-	end
-	pressed = cardButton.Activated:Once(again)
-end
-
--- info = { title, pay, say, button, win }; `again` runs on the one big button
-function Hud.card(info, again)
-	card.BackgroundColor3 = if info.win then Color3.fromRGB(255, 159, 28) else Color3.fromRGB(63, 127, 232)
-	cardTitle.Text = info.title or ""
-	cardPay.Text = info.pay
-	cardSay.Text = info.say or ""
-	cardButton.Text = info.button
-	card.Visible = true
-	Hud.pressed(again)
-end
-
-function Hud.init()
+-- onRun() and onBuy(kind) are what the start screen does
+function Hud.init(onRun, onBuy)
 	gui = make("ScreenGui", { Name = "Hud", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player.PlayerGui)
 	money = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.new(0, 220, 0, 40),
 		TextColor3 = SUN, TextXAlignment = Enum.TextXAlignment.Right, Text = "$0" }, gui)
@@ -161,21 +287,12 @@ function Hud.init()
 		ZIndex = 3 }, bar)
 	label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -4), Size = UDim2.fromOffset(34, 34), Text = "🏁" }, bar)
 
-	powerBoard = make("BillboardGui", { Name = "Power", Size = UDim2.fromScale(6, 3), StudsOffset = Vector3.new(5, 0.5, 0),
+	popGui = make("ScreenGui", { Name = "Pops", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 5 }, player.PlayerGui)
+	powerBoard = make("BillboardGui", { Name = "Power", Size = UDim2.fromScale(10, 5.2), LightInfluence = 0,
 		AlwaysOnTop = true, ResetOnSpawn = false, Enabled = false }, player.PlayerGui)
 	power = label({ Size = UDim2.fromScale(1, 1) }, powerBoard, 3)
 
-	card = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48),
-		Size = UDim2.fromScale(0.86, 0.56), Visible = false }, gui)
-	make("UISizeConstraint", { MaxSize = Vector2.new(420, 380) }, card)
-	round(card, 24, 5)
-	cardTitle = label({ Position = UDim2.fromScale(0.05, 0.05), Size = UDim2.fromScale(0.9, 0.18), TextColor3 = SUN }, card, 3)
-	cardPay = label({ Position = UDim2.fromScale(0.05, 0.26), Size = UDim2.fromScale(0.9, 0.24) }, card, 3)
-	cardSay = label({ Position = UDim2.fromScale(0.08, 0.53), Size = UDim2.fromScale(0.84, 0.13) }, card)
-	cardButton = make("TextButton", { Position = UDim2.fromScale(0.07, 0.72), Size = UDim2.fromScale(0.86, 0.22),
-		BackgroundColor3 = GO, Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = WHITE, AutoButtonColor = true }, card)
-	round(cardButton, 18, 5)
-	make("UIPadding", { PaddingTop = UDim.new(0.12, 0), PaddingBottom = UDim.new(0.12, 0) }, cardButton)
+	buildMenu(onRun, onBuy)
 end
 
 return Hud

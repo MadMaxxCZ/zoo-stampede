@@ -1,0 +1,119 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas id="a" width="1024" height="1024"></canvas><script>
+// The drawings of the gardens (assets/ui/garden.png), in the style of tools/atlas.html.
+// The rectangles are listed in Shared/Art.lua (Art.Garden).
+const INK = "#1d2433";
+const c = document.getElementById("a").getContext("2d");
+c.lineJoin = "round"; c.lineCap = "round";
+const mix = (hex, k) => "#" + [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, "0"); }).join("");
+function paint(path, col, y0, y1, line = 7) {
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, mix(col, 0.3)); g.addColorStop(0.5, col); g.addColorStop(1, mix(col, -0.22));
+  c.beginPath(); path(); c.fillStyle = g; c.fill();
+  if (line) { c.strokeStyle = INK; c.lineWidth = line; c.stroke(); }
+}
+const poly = (pts, col, line) => { const ys = pts.map((p) => p[1]); paint(() => { pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }, col, Math.min(...ys), Math.max(...ys), line); };
+const rect = (x, y, w, h, r, col, line) => paint(() => c.roundRect(x, y, w, h, r), col, y, y + h, line);
+const oval = (x, y, rx, ry, col, line, rot = 0) => paint(() => c.ellipse(x, y, rx, ry, rot, 0, 7), col, y - ry, y + ry, line);
+const flat = (x, y, rx, ry, col, rot = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fillStyle = col; c.fill(); };
+const stroke = (col, w, fn, ink = 0) => { c.beginPath(); fn(); if (ink) { c.strokeStyle = INK; c.lineWidth = w + ink * 2; c.stroke(); } c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+const line = (x0, y0, x1, y1, col, w, ink) => stroke(col, w, () => { c.moveTo(x0, y0); c.lineTo(x1, y1); }, ink);
+function region(x, y, w, h, fn) { c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); fn(); c.restore(); }
+
+function flower(x, y, r, col) {
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; oval(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.8, r * 0.8, col, 4); }
+  oval(x, y, r * 0.75, r * 0.75, "#ffd21f", 4);
+}
+function bushAt(x, y, k) {
+  for (const [dx, dy, r, col] of [[-52, 8, 40, "#3f9e3a"], [52, 8, 40, "#3f9e3a"], [-24, -22, 42, "#55bd48"], [28, -26, 40, "#55bd48"], [0, 6, 52, "#47ad40"]]) oval(x + dx * k, y + dy * k, r * k, r * k * 0.92, col, 7);
+}
+
+// barn: feet at y = 480 of 512
+region(0, 0, 512, 512, () => {
+  const red = "#e5483c", trim = "#fff3da", roof = "#7a4a8f";
+  // side wing and silo
+  rect(372, 190, 104, 290, 12, "#c9d3e6");
+  for (const y of [250, 320, 390]) line(376, y, 472, y, "#8f9bb8", 7);
+  paint(() => { c.ellipse(424, 192, 56, 54, 0, Math.PI, 0); c.closePath(); }, "#e5483c", 138, 192);
+  poly([[52, 480], [52, 250], [112, 150], [224, 92], [336, 150], [396, 250], [396, 480]], red);
+  for (let x = 92; x < 396; x += 40) line(x, 262, x, 474, mix(red, -0.16), 5);
+  // roof: two slopes on each side
+  stroke(roof, 34, () => { c.moveTo(34, 262); c.lineTo(108, 142); c.lineTo(224, 80); c.lineTo(340, 142); c.lineTo(414, 262); }, 7);
+  stroke(mix(roof, 0.35), 9, () => { c.moveTo(44, 250); c.lineTo(112, 136); c.lineTo(224, 74); c.lineTo(336, 136); });
+  // hayloft window with straw
+  rect(178, 150, 92, 86, 14, trim);
+  rect(190, 162, 68, 62, 8, "#5a2b22", 5);
+  for (const [x, y, x2] of [[196, 222, 208], [214, 222, 206], [226, 222, 244], [248, 222, 236], [234, 222, 232]]) line(x, y, x2, y - 30, "#ffcf3f", 6, 3);
+  // big doors, one open
+  rect(128, 292, 192, 188, 10, trim);
+  rect(142, 306, 82, 174, 4, red, 5);
+  for (const [a, b, d, e] of [[148, 312, 218, 474], [218, 312, 148, 474]]) line(a, b, d, e, trim, 11, 3);
+  rect(224, 306, 82, 174, 4, "#4a241c", 5);
+  oval(266, 470, 46, 22, "#ffcf3f", 5);
+  // lamp, weather cock
+  line(224, 78, 224, 34, "#5c6478", 7, 3);
+  poly([[224, 34], [258, 22], [252, 46]], "#ffc421", 5);
+  oval(224, 32, 9, 9, "#ffc421", 5);
+  bushAt(72, 462, 0.62); flower(48, 440, 9, "#ff6fa3"); flower(100, 462, 9, "#ffffff");
+  bushAt(440, 466, 0.55); flower(456, 448, 9, "#ffe14d");
+});
+
+// pond, seen from above (lies on the ground)
+region(512, 0, 512, 512, () => {
+  const blob = (k) => () => { const n = 9, r = [210, 190, 224, 200, 214, 184, 220, 196, 206]; const p = r.map((v, i) => { const a = i * 2 * Math.PI / n; return [256 + Math.cos(a) * v * k, 256 + Math.sin(a) * v * k * 0.9]; }); c.moveTo((p[n - 1][0] + p[0][0]) / 2, (p[n - 1][1] + p[0][1]) / 2); p.forEach(([x, y], i) => { const q = p[(i + 1) % n]; c.quadraticCurveTo(x, y, (x + q[0]) / 2, (y + q[1]) / 2); }); c.closePath(); };
+  paint(blob(1.1), "#e8c27a", 30, 480, 8);
+  paint(blob(0.95), "#35b7f0", 70, 440, 8);
+  paint(blob(0.66), "#1f9be0", 120, 390, 0);
+  for (const [x, y, w] of [[150, 190, 60], [300, 150, 46], [330, 330, 66], [180, 350, 40]]) stroke("rgba(255,255,255,.75)", 9, () => { c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y - 16, x + w, y); });
+  for (const [x, y, r, a] of [[190, 250, 36, 0.3], [315, 262, 28, 2.4], [262, 338, 24, 4.4]]) { paint(() => { c.moveTo(x, y); c.arc(x, y, r, a + 0.5, a + 6.1); c.closePath(); }, "#5cc44a", y - r, y + r, 6); }
+  flower(206, 236, 10, "#ff8fc0"); flower(322, 256, 8, "#ffffff");
+  for (const [x, y, rx, ry] of [[52, 232, 30, 22], [78, 148, 22, 17], [432, 352, 34, 24], [390, 410, 22, 17], [150, 444, 26, 18], [352, 70, 28, 19], [462, 226, 22, 18]]) oval(x, y, rx, ry, "#aab4c8", 7);
+});
+
+// one stretch of fence, repeats side by side; feet at y = 236 of 256
+region(0, 512, 512, 256, () => {
+  const wood = "#e39a4c";
+  for (const y of [112, 184]) rect(-20, y, 552, 30, 6, "#b96f30");
+  for (let x = 64; x < 512; x += 128) {
+    poly([[x - 36, 236], [x - 36, 62], [x, 22], [x + 36, 62], [x + 36, 236]], wood, 8);
+    line(x - 16, 76, x - 16, 214, mix(wood, 0.35), 8);
+    line(x + 14, 96, x + 14, 170, mix(wood, -0.2), 5);
+    for (const y of [127, 199]) oval(x, y, 7, 7, "#5c6478", 4);
+  }
+});
+
+// gate: the name is written over the board (x 56..456, y 34..150); feet at y = 312 of 320
+region(512, 512, 512, 320, () => {
+  const wood = "#c87a38";
+  for (const x of [34, 434]) { rect(x, 60, 44, 252, 10, wood, 8); oval(x + 22, 52, 30, 28, "#ffc421", 8); }
+  paint(() => { c.moveTo(48, 50); c.quadraticCurveTo(256, 0, 464, 50); c.lineTo(464, 150); c.quadraticCurveTo(256, 132, 48, 150); c.closePath(); }, "#f0b76a", 20, 150, 9);
+  stroke("#b96f30", 6, () => { c.moveTo(70, 66); c.quadraticCurveTo(256, 24, 442, 66); });
+  for (const [x, y] of [[74, 128], [438, 128]]) oval(x, y, 8, 8, "#5c6478", 5);
+  for (const x of [56, 456]) { bushAt(x, 298, 0.42); flower(x - 14, 284, 8, "#ff6fa3"); flower(x + 16, 296, 8, "#ffffff"); }
+});
+
+// hay bales with a fork
+region(0, 768, 256, 256, () => {
+  line(214, 40, 190, 196, "#a9713c", 10, 5);
+  stroke("#9aa5bb", 8, () => { c.moveTo(196, 62); c.lineTo(202, 24); c.moveTo(214, 64); c.lineTo(222, 26); c.moveTo(232, 66); c.lineTo(240, 30); c.moveTo(194, 60); c.lineTo(234, 68); }, 4);
+  for (const [x, y] of [[16, 150], [118, 150], [66, 78]]) {
+    rect(x, y, 108, 84, 22, "#ffca3a", 7);
+    for (const dx of [30, 76]) line(x + dx, y + 4, x + dx, y + 80, "#c4742c", 9);
+    for (const [a, b] of [[14, 26], [46, 52], [88, 34], [56, 18]]) line(x + a, y + b, x + a + 12, y + b - 6, "#e8a21e", 5);
+  }
+});
+
+// a bush in flower
+region(256, 768, 256, 256, () => {
+  bushAt(128, 170, 1.15);
+  for (const [x, y, col] of [[80, 160, "#ff6fa3"], [150, 122, "#ffffff"], [186, 180, "#ff6fa3"], [122, 196, "#ffe14d"]]) flower(x, y, 13, col);
+});
+
+// flowers in the grass; feet at y = 176 of 192
+region(512, 832, 256, 192, () => {
+  for (const [x, y, col] of [[48, 96, "#ff6fa3"], [104, 56, "#ffe14d"], [164, 90, "#b08bff"], [216, 62, "#ffffff"], [132, 122, "#ff5a4f"]]) {
+    line(x, y, x + 6, 176, "#3f9e3a", 9, 4);
+    oval(x + 20, 148, 20, 9, "#55bd48", 4, -0.6);
+    flower(x, y, 16, col);
+  }
+});
+</script>

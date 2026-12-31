@@ -1,9 +1,12 @@
 -- Builds the whole prototype map from basic parts when the server starts, so a new place
 -- needs nothing but the scripts.
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Art = require(ReplicatedStorage.Shared.Art)
 local Balance = require(ReplicatedStorage.Shared.Balance)
 local Layout = require(ReplicatedStorage.Shared.Layout)
+local GardenBuilder = require(script.Parent.GardenBuilder)
 
 local MapBuilder = {}
 
@@ -31,49 +34,124 @@ local function decoration(...)
 	return p
 end
 
+local INK = Color3.fromRGB(29, 36, 51)
+local rgb = Color3.fromRGB
+
 local function tree(parent, x, z, height)
-	decoration(parent, "Trunk", Vector3.new(2, height, 2), CFrame.new(x, height / 2, z), Color3.fromRGB(138, 90, 52))
-	local crown = decoration(parent, "Crown", Vector3.new(9, 9, 9), CFrame.new(x, height + 2.5, z), Color3.fromRGB(70, 160, 62))
-	crown.Shape = Enum.PartType.Ball
+	local size = 10 + height
+	local drawing = Art.sprite("Tree", size, true)
+	drawing.Position = Vector3.new(x, size * Art.Feet, z)
+	drawing.Parent = parent
 end
 
-local function fence(parent, x, fromZ, toZ)
-	local length = math.abs(toZ - fromZ)
-	local middle = (fromZ + toZ) / 2
-	for _, height in { 1.6, 3.4 } do
-		decoration(parent, "Rail", Vector3.new(0.5, 0.5, length), CFrame.new(x, height, middle), Color3.fromRGB(184, 115, 58))
+-- a little cage of the zoo beside the way
+local function crate(parent, x, z)
+	decoration(parent, "Floor", Vector3.new(9, 0.8, 7), CFrame.new(x, 0.4, z), rgb(216, 222, 232))
+	decoration(parent, "Roof", Vector3.new(9.6, 1, 7.6), CFrame.new(x, 6.4, z), rgb(216, 222, 232))
+	for i = -2, 2 do
+		for side = -1, 1, 2 do
+			decoration(parent, "Bar", Vector3.new(0.45, 5.4, 0.45), CFrame.new(x + i * 2, 3.4, z + side * 3.2), INK)
+		end
 	end
-	for z = fromZ, toZ, -12 do
-		decoration(parent, "Post", Vector3.new(1, 4.4, 1), CFrame.new(x, 2.2, z), Color3.fromRGB(150, 92, 46))
+end
+
+-- flat like the trial: the colours look as they are written, no shadows, no haze
+local function light()
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("Atmosphere") or child:IsA("PostEffect") then
+			child:Destroy()
+		end
 	end
+	Lighting.ClockTime = 12
+	Lighting.Brightness = 0.5
+	Lighting.ExposureCompensation = 0
+	Lighting.Ambient = rgb(222, 222, 226)
+	Lighting.OutdoorAmbient = rgb(222, 222, 226)
+	Lighting.EnvironmentDiffuseScale = 0
+	Lighting.EnvironmentSpecularScale = 0
+	Lighting.GlobalShadows = false
+	local paint = Instance.new("ColorCorrectionEffect")
+	paint.Saturation = 0.14
+	paint.Parent = Lighting
 end
 
--- The sign keeps only its board and an empty SurfaceGui: every client writes its own prices
-local function sign(parent, lane, kind, x, color)
-	local model = Instance.new("Model")
-	model.Name = kind
-	model:SetAttribute("Lane", lane)
-	decoration(model, "Pole", Vector3.new(0.8, 3, 0.8), CFrame.new(x, 1.5, Layout.SignZ), Color3.fromRGB(90, 70, 60))
-	local board = decoration(model, "Board", Vector3.new(9, 7, 0.6), CFrame.new(x, 6.5, Layout.SignZ), color)
-	decoration(model, "Pad", Vector3.new(8, 0.2, 5), CFrame.new(x, 0.6, Layout.SignZ + 2), color)
-	model.PrimaryPart = board
-	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- clients write on the boards
-	model.Parent = parent
+local function sky()
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("Sky") then
+			child:Destroy()
+		end
+	end
+	local s = Instance.new("Sky")
+	for _, face in { "Ft", "Bk", "Lf", "Rt" } do
+		s["Skybox" .. face] = "rbxassetid://98323249203625"
+	end
+	s.SkyboxUp = "rbxassetid://99128613148085"
+	s.SkyboxDn = "rbxassetid://105932582312647"
+	s.CelestialBodiesShown = false
+	s.StarCount = 0
+	s.Parent = Lighting
 end
 
-local function island(parent, lane)
-	local x = Layout.islandX(lane)
-	local z = Layout.IslandZ
-	local size = Layout.IslandSize
-	part(parent, "Water", Vector3.new(size + 24, 0.6, size + 24), CFrame.new(x, 0.1, z), Color3.fromRGB(31, 169, 216))
-	part(parent, "Sand", Vector3.new(size, 1.2, size), CFrame.new(x, 0.3, z), Color3.fromRGB(255, 226, 160))
-	part(parent, "Grass", Vector3.new(size - 10, 1.4, size - 10), CFrame.new(x, 0.35, z), Color3.fromRGB(108, 198, 68))
-	tree(parent, x - size / 3, z - size / 3, 7)
-	tree(parent, x + size / 3, z + size / 3, 6)
-	local edge = Layout.laneX(lane) + (if lane == 1 then -1 else 1) * Layout.LaneWidth / 2
-	local shore = x + (if lane == 1 then 1 else -1) * size / 2
-	decoration(parent, "Bridge", Vector3.new(math.abs(edge - shore) + 4, 0.4, 12),
-		CFrame.new((edge + shore) / 2, 1, z), Color3.fromRGB(184, 115, 58), Enum.Material.WoodPlanks)
+-- a floating text over a thin post; returns the label
+local function signpost(parent, at, studs, text)
+	local post = part(parent, "Post", Vector3.new(0.8, 5, 0.8), CFrame.new(at + Vector3.new(0, 2.5, 0)), INK)
+	local board = Instance.new("BillboardGui")
+	board.Name = "Board"
+	board.Size = UDim2.fromScale(studs.X, studs.Y)
+	board.StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0)
+	board.MaxDistance = 130
+	local label = Instance.new("TextLabel")
+	label.Name = "Label"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeColor3 = INK
+	label.TextStrokeTransparency = 0
+	label.Text = text
+	label.Parent = board
+	board.Parent = post
+	return label
+end
+
+local WOOD = rgb(184, 115, 58)
+
+-- the square behind the start line: fences along the line, the start gate and the gardens
+local function lobby(map)
+	local half, road = Layout.LobbyHalf, Layout.LaneWidth / 2
+	for _, side in { -1, 1 } do
+		local long = half - road
+		local x = side * (road + long / 2)
+		part(map, "Fence", Vector3.new(long, 1, 1), CFrame.new(x, 2.5, Layout.StartZ - 1), WOOD)
+		-- nobody walks down the grass: the road is the only way over the line
+		local wall = part(map, "Wall", Vector3.new(long, 30, 1), CFrame.new(x, 15, Layout.StartZ - 1), WOOD)
+		wall.Transparency = 1
+		part(map, "GatePost", Vector3.new(2.5, 16, 2.5), CFrame.new(side * (road + 2), 8, Layout.StartZ), rgb(255, 201, 40))
+		for z = 24, Layout.LobbyBack, 36 do
+			tree(map, side * (half + 8), z, 6 + z % 4)
+		end
+	end
+	local beam = part(map, "GateBeam", Vector3.new(Layout.LaneWidth + 7, 3, 2), CFrame.new(0, 17, Layout.StartZ), rgb(255, 201, 40))
+	beam.CanCollide = false
+	local start = signpost(map, Vector3.new(0, 17, Layout.StartZ), Vector2.new(20, 5), "START")
+	start.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
+	start.Parent.Parent.Transparency = 1
+	start.Parent.Parent.CanCollide = false
+	-- the round square in the middle of the ring of gardens
+	local yard = part(map, "Yard", Vector3.new(0.3, 130, 130), CFrame.new(Layout.Yard + Vector3.new(0, 0.12, 0))
+		* CFrame.Angles(0, 0, math.pi / 2), rgb(236, 203, 140))
+	yard.Shape = Enum.PartType.Cylinder
+	yard.CanCollide = false
+	for x = -half, half, 24 do
+		tree(map, x, Layout.LobbyBack + 8, 8 + x % 3)
+	end
+	local gardens = Instance.new("Folder")
+	gardens.Name = "Gardens"
+	for n = 1, Balance.PlayersPerServer do
+		GardenBuilder.build(gardens, n)
+	end
+	gardens.Parent = map
 end
 
 function MapBuilder.build()
@@ -95,48 +173,71 @@ function MapBuilder.build()
 		end
 	end
 
-	local farZ = -Balance.Length - 90
-	local nearZ = 90
-	part(map, "Ground", Vector3.new(420, 4, nearZ - farZ), CFrame.new(0, -2, (nearZ + farZ) / 2),
-		Color3.fromRGB(108, 198, 68), Enum.Material.Grass)
+	local farZ = -Balance.Length - 900
+	local nearZ = Layout.LobbyBack + 40
+	-- in pieces: a part longer than 2048 studs is silently cut short, and the lobby had no floor
+	for from = farZ, nearZ - 1, 1024 do
+		local to = math.min(nearZ, from + 1024)
+		part(map, "Ground", Vector3.new(2000, 4, to - from), CFrame.new(0, -2, (from + to) / 2), rgb(108, 198, 68))
+	end
+	-- stripes across the grass and the roads, so that the running is seen
+	local BAND = 24
+	for z = nearZ - BAND * 1.5, farZ + BAND, -BAND * 2 do
+		decoration(map, "GrassStripe", Vector3.new(2000, 0.1, BAND), CFrame.new(0, 0.05, z), rgb(98, 186, 59))
+	end
 
 	for lane = 1, Layout.Lanes do
 		local x = Layout.laneX(lane)
-		part(map, "Road" .. lane, Vector3.new(Layout.LaneWidth, 0.4, Balance.Length + 110),
-			CFrame.new(x, 0.2, 60 - (Balance.Length + 110) / 2), Color3.fromRGB(236, 203, 140), Enum.Material.Sand)
-		decoration(map, "StartLine", Vector3.new(Layout.LaneWidth, 0.1, 2), CFrame.new(x, 0.45, Layout.StartZ),
-			Color3.fromRGB(255, 255, 255))
+		local length = Balance.Length + 200
+		local middle = 60 - length / 2
+		part(map, "Road" .. lane, Vector3.new(Layout.LaneWidth, 0.4, length), CFrame.new(x, 0.2, middle), rgb(236, 203, 140))
+		for z = 60 - BAND / 2, 60 - length + BAND / 2, -BAND * 2 do
+			decoration(map, "RoadStripe", Vector3.new(Layout.LaneWidth, 0.1, BAND), CFrame.new(x, 0.42, z), rgb(228, 192, 124))
+		end
 		for side = -1, 1, 2 do
-			fence(map, x + side * (Layout.LaneWidth / 2 + 1), -Layout.IslandSize, -Balance.Length - 30)
+			decoration(map, "Kerb", Vector3.new(1.4, 0.8, length),
+				CFrame.new(x + side * (Layout.LaneWidth / 2 + 0.7), 0.4, middle), rgb(255, 246, 223))
+			decoration(map, "KerbLine", Vector3.new(0.5, 0.9, length),
+				CFrame.new(x + side * (Layout.LaneWidth / 2 + 1.65), 0.45, middle), INK)
 		end
 
-		local spawn = Instance.new("SpawnLocation")
-		spawn.Name = "Spawn" .. lane
-		spawn.Anchored = true
-		spawn.Size = Vector3.new(8, 0.4, 8)
-		spawn.CFrame = CFrame.new(x, 0.4, Layout.SpawnZ)
-		spawn.Transparency = 1
-		spawn.CanCollide = false
-		spawn.Locked = true
-		spawn.Parent = map
-
-		local signs = Instance.new("Folder")
-		signs.Name = "Signs" .. lane
-		signs.Parent = map
-		sign(signs, lane, "Herd", x - Layout.SignSpread, Color3.fromRGB(47, 125, 224))
-		sign(signs, lane, "Horns", x, Color3.fromRGB(224, 69, 47))
-		sign(signs, lane, "Money", x + Layout.SignSpread, Color3.fromRGB(232, 148, 12))
-
-		island(map, lane)
+		decoration(map, "StartLine", Vector3.new(Layout.LaneWidth, 0.1, 2), CFrame.new(x, 0.45, Layout.StartZ),
+			Color3.fromRGB(255, 255, 255))
 	end
 
-	-- trees along the whole way, the same every time
-	for i = 1, 60 do
-		local side = if i % 2 == 0 then 1 else -1
-		local x = side * (Layout.LaneWidth + Layout.LaneGap / 2 + 14 + i * 37 % 41)
-		local z = -60 - i * 20
-		tree(map, x, z, 6 + i % 4)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(14, 0.4, 8)
+	spawn.CFrame = CFrame.new(0, 0.4, Layout.SpawnZ)
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.Locked = true
+	spawn.Duration = 0 -- no force field bubble around the zookeeper
+	spawn.Parent = map
+	lobby(map)
+
+	-- trees and cages along the whole way, the same every time
+	local edge = Layout.laneX(Layout.Lanes) + Layout.LaneWidth / 2
+	for i = 0, math.floor((Balance.Length + 300) / 27) do
+		local z = nearZ - 10 - i * 27
+		for side = -1, 1, 2 do
+			local n = i * 2 + (side + 1) / 2
+			local x = side * (edge + 14 + n * 37 % 23)
+			if z < -20 then -- the lobby has its own trees
+				if n % 9 == 4 then
+					crate(map, x, z)
+				else
+					tree(map, x, z, 5 + n % 4)
+				end
+				if n % 3 == 0 then
+					tree(map, x + side * 24, z - 8, 7 + n % 3)
+				end
+			end
+		end
 	end
+	light()
+	sky()
 
 	map.Parent = workspace
 end

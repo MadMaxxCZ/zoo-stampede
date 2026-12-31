@@ -1,4 +1,4 @@
--- Money, signs and runs. The client only draws: it sends which gate and cage it chose, the
+-- Money, upgrades and runs. The client only draws: it sends which gate and cage it chose, the
 -- server plays the run again with Shared/Rules and pays its own result.
 -- Nothing is saved yet (prototype).
 local Players = game:GetService("Players")
@@ -11,7 +11,7 @@ local Layout = require(ReplicatedStorage.Shared.Layout)
 local GameService = {}
 
 local EARLIEST = 0.9 -- a run may not end sooner than this part of its own length
-local BUY_PAUSE = 0.25
+local BUY_PAUSE = 0.1
 local TRACK = 1
 
 local sessions = {}
@@ -24,6 +24,27 @@ local function publish(player, session)
 	player:SetAttribute("Best", session.best)
 	player:SetAttribute("Round", session.round)
 	player:SetAttribute("Stuck", session.stuck)
+	player:SetAttribute("Saved", table.concat(session.saved, ",")) -- golden animals in the garden
+end
+
+local function freePlot()
+	local taken = {}
+	for _, session in sessions do
+		taken[session.plot] = true
+	end
+	for n = 1, Balance.PlayersPerServer do
+		if not taken[n] then
+			return n
+		end
+	end
+	return 0 -- a full server: no garden
+end
+
+local function nameGarden(n, text)
+	local plot = workspace.Map.Gardens:FindFirstChild("Plot" .. n)
+	if plot then
+		plot.Sign.Board.Label.Text = text
+	end
 end
 
 local function freeLane()
@@ -40,13 +61,15 @@ local function freeLane()
 	return best
 end
 
-local function toStart(character, lane)
-	character:PivotTo(CFrame.new(Layout.laneX(lane), 4, Layout.SpawnZ))
+local function toStart(character)
+	character:PivotTo(CFrame.new(0, 4, Layout.SpawnZ))
 end
 
 local function join(player)
 	local session = {
 		lane = freeLane(),
+		plot = freePlot(),
+		saved = {},
 		money = 0,
 		upgrades = { Herd = 0, Horns = 0, Money = 0 },
 		best = 0,
@@ -58,6 +81,8 @@ local function join(player)
 	}
 	sessions[player] = session
 	player:SetAttribute("Lane", session.lane)
+	player:SetAttribute("Plot", session.plot)
+	nameGarden(session.plot, player.DisplayName)
 	publish(player, session)
 
 	local function spawned(character)
@@ -65,7 +90,7 @@ local function join(player)
 		-- the spawn may put him at the other lane's pad
 		task.defer(function()
 			if character.Parent then
-				toStart(character, session.lane)
+				toStart(character)
 			end
 		end)
 	end
@@ -115,6 +140,9 @@ local function finishRun(player, sent)
 	session.stuck = if record then 0 else session.stuck + 1
 	session.best = math.max(session.best, result.Percent)
 	if result.Win then
+		if result.Special and #session.saved < 6 then
+			table.insert(session.saved, track.Special)
+		end
 		session.round += 1
 		session.best = 0
 		session.stuck = 0
@@ -139,11 +167,6 @@ local function buy(player, kind)
 		return false
 	end
 	if os.clock() - session.bought < BUY_PAUSE then
-		return false
-	end
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root or math.abs(root.Position.Z - Layout.SignZ) > 14 then
 		return false
 	end
 	local price = Rules.price(kind, session.upgrades[kind])
@@ -173,6 +196,10 @@ function GameService.start()
 
 	Players.PlayerAdded:Connect(join)
 	Players.PlayerRemoving:Connect(function(player)
+		local session = sessions[player]
+		if session then
+			nameGarden(session.plot, "FREE GARDEN")
+		end
 		sessions[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do

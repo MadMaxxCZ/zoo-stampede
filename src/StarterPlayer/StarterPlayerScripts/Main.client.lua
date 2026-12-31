@@ -1,7 +1,9 @@
--- One player's game on his screen: walk past the signs, cross the line, steer the herd, see
--- the card. The server is told only the choices; money and levels come back as attributes.
+-- One player's game on his screen: walking in the lobby (upgrade signs, gardens), then over
+-- the start line and steering the herd. The server is told only the choices; money and
+-- levels come back as attributes.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local StarterPlayer = game:GetService("StarterPlayer")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -14,16 +16,20 @@ local Controllers = script.Parent:WaitForChild("Controllers")
 local Steering = require(Controllers:WaitForChild("Steering"))
 local Herd = require(Controllers:WaitForChild("Herd"))
 local Course = require(Controllers:WaitForChild("Course"))
+local Fx = require(Controllers:WaitForChild("Fx"))
+local Sfx = require(Controllers:WaitForChild("Sfx"))
 local Hud = require(Controllers:WaitForChild("Hud"))
+local Lobby = require(Controllers:WaitForChild("Lobby"))
 
 local TRACK = 1
-local AFTER = 0.75 -- seconds from the last hit to the card
-local CROSSING = 3 -- seconds of the herd running to the island
+local AFTER = 1.4 -- seconds from the last hit back to the start: time to see the stars
+local CROSSING = 3 -- seconds of the herd running to the garden
+local showResult -- defined below
 local speed = Balance.Speed * Layout.StudsPerPercent
 
 local player = Players.LocalPlayer
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local map = workspace:WaitForChild("Map")
+workspace:WaitForChild("Map")
 
 while not player:GetAttribute("Lane") do
 	player:GetAttributeChangedSignal("Lane"):Wait()
@@ -33,16 +39,17 @@ local laneX = Layout.laneX(lane)
 
 Steering.init(player:WaitForChild("PlayerGui"))
 Herd.init()
+Fx.init()
+Sfx.init()
 Course.init()
-Hud.init()
 
-local state = "ready" -- ready, starting, run, over, cross, card
+local state = "ready" -- ready, starting, run, over, cross, result
 local run -- the current run
 local herdX = 0
 local shake = 0
 local timer = 0
-local islandAnimals = {}
-local buying, lastBuy = nil, 0
+local lastZ -- where I stood a frame ago, to see the step over the start line
+local puff = 0
 
 local function character()
 	local model = player.Character
@@ -60,19 +67,6 @@ local function levels()
 		Horns = player:GetAttribute("Horns") or 0,
 		Money = player:GetAttribute("MoneyLevel") or 0,
 	}
-end
-
-local function boards()
-	local result = {}
-	local folder = map:FindFirstChild("Signs" .. lane)
-	for kind in Balance.Upgrades do
-		local model = folder and folder:FindFirstChild(kind)
-		local board = model and model:FindFirstChild("Board")
-		if board then
-			result[kind] = board
-		end
-	end
-	return result
 end
 
 local function specialAt(track)
@@ -95,7 +89,7 @@ local function drawHerd()
 	Course.colour(power)
 end
 
--- The herd of the current levels waiting beyond the line
+-- The walls of the next run stand beyond the line, to be seen from the lobby
 local function prepare()
 	local upgrades = levels()
 	local track = Rules.trackFor(TRACK, player:GetAttribute("Round") or 0)
@@ -108,59 +102,89 @@ local function prepare()
 	}
 	Herd.reset()
 	Course.build(track, lane)
-	drawHerd()
+	Course.colour(powerOf(run))
+end
+
+local function firstWall(track)
+	for _, event in track.Events do
+		if event.Wall then
+			return Rules.hardness(track, event)
+		end
+	end
+	return 0
 end
 
 local function refresh()
 	local cash = player:GetAttribute("Money") or 0
 	Hud.money(cash)
-	Hud.signs(boards(), levels(), cash)
+	if run then
+		local stuck = player:GetAttribute("Stuck") or 0
+		Hud.shop(levels(), stuck, firstWall(run.track))
+		Lobby.signs(levels(), cash, stuck)
+	end
 end
 
-local function toReady()
+local function place(z)
+	local model = character()
+	if model then
+		model:PivotTo(CFrame.new(laneX, 4, z))
+	end
+	lastZ = nil
+end
+
+-- `result` = what to say about the run that just ended, nil before the first one
+local function toReady(result)
+	local back = state ~= "ready"
 	state = "ready"
 	herdX = 0
 	Steering.setEnabled(false, 0)
 	GuiService.TouchControlsEnabled = true
-	Hud.hideCard()
+	if back then
+		place(Layout.ReturnZ)
+	end
 	prepare()
 	refresh()
-	Hud.hint(if (player:GetAttribute("Money") or 0) == 0 then "Run forward!" else nil)
-end
-
-local function runAgain()
-	local model, humanoid = character()
-	if model then
-		humanoid.WalkSpeed = 16
-		model:PivotTo(CFrame.new(laneX, 4, Layout.SpawnZ))
-	end
-	toReady()
+	Hud.hint(nil)
+	Hud.showMenu(result)
 end
 
 local function start()
+	if state ~= "ready" or not character() then
+		return
+	end
 	state = "starting"
+	Sfx.play("Click")
+	Hud.hideMenu()
+	GuiService.TouchControlsEnabled = false
+	place(Layout.StartZ) -- RUN may be pressed from a garden
 	local answer = Remotes.StartRun:InvokeServer()
 	if state ~= "starting" then
 		return
 	end
 	if not answer then
-		state = "ready"
+		toReady()
 		return
 	end
 	run.track = Rules.trackFor(TRACK, answer.Round)
 	run.sim = Rules.begin(answer.Upgrades, answer.Stuck)
 	drawHerd()
-	local _, _, root = character()
-	herdX = if root then math.clamp(root.Position.X - laneX, -Layout.SteerHalf, Layout.SteerHalf) else 0
-	Steering.setEnabled(true, herdX)
-	GuiService.TouchControlsEnabled = false
-	Hud.hint("Drag to steer!")
+	herdX = 0
+	Steering.setEnabled(true, 0)
+	Hud.steerHint()
+	Sfx.play("Go")
+	Sfx.play("Goat")
 	task.delay(3, function()
 		if state == "run" then
 			Hud.hint(nil)
 		end
 	end)
 	state = "run"
+end
+
+local function buy(kind)
+	if state == "ready" then
+		Remotes.Buy:InvokeServer(kind)
+	end
 end
 
 local function over()
@@ -172,11 +196,21 @@ end
 
 local function broken(index, event)
 	Course.shatter(index)
-	shake = 1.2
+	shake = 2.2
+	Sfx.play("Break")
+	Sfx.play("Boards")
+	if event.Inside then
+		local kind = if event.Special then run.track.Special else event.Inside.Animal
+		Sfx.play(if kind == "Elephant" or kind == "Rhino" then "Elephant" else "Goat")
+	end
 	if event.Special then
 		run.sim.Special = true
+		Hud.pop(Vector3.new(laneX + event.Side * Layout.LaneWidth / 4, 14, Layout.frontZ(event.At)), "GOLDEN!",
+			Color3.fromRGB(255, 201, 40))
 	elseif event.Inside then
 		Rules.join(run.sim.Herd, event.Inside)
+		Hud.pop(Vector3.new(laneX + event.Side * Layout.LaneWidth / 4, 14, Layout.frontZ(event.At)),
+			"+" .. event.Inside.Count, Color3.fromRGB(156, 240, 79))
 	end
 	run.ram = nil
 	run.next = index + 1
@@ -203,7 +237,7 @@ local function ramming(dt)
 		local x = if ram.event.Cage then laneX + ram.event.Side * Layout.LaneWidth / 4 else laneX + herdX * 0.5
 		Herd.ram(animal, golden, Vector3.new(x, 0, wallZ + 1), laneX)
 		Course.hit(ram.index, left)
-		shake = math.min(0.7, shake + 0.16)
+		shake = math.min(0.9, shake + 0.25)
 	end
 	if ram.left <= 1e-9 then
 		broken(ram.index, ram.event)
@@ -234,8 +268,13 @@ local function running(dt)
 		local side = if herdX < 1 then 1 else 2 -- who does not steer takes the left one
 		run.choices[index] = side
 		Rules.join(run.sim.Herd, event.Gate[side])
+		Sfx.play(if event.Gate[side].Times then "Times" else "Gate")
+		Fx.sparks(Vector3.new(laneX + herdX, 4, Layout.frontZ(event.At) - 1), 14)
 		Course.remove(index)
 		drawHerd()
+		local what = event.Gate[side]
+		Hud.pop(Vector3.new(laneX + herdX, 12, Layout.frontZ(run.percent)),
+			if what.Times then "x" .. what.Times else "+" .. what.Count, Color3.fromRGB(156, 240, 79))
 	elseif event.Cage and herdX * event.Side < Layout.CageReach then
 		task.delay(0.6, Course.remove, index)
 	else
@@ -249,65 +288,43 @@ local function running(dt)
 	end
 end
 
-local function showCard()
-	state = "card"
+function showResult()
+	state = "result"
 	local result = Remotes.FinishRun:InvokeServer(run.choices)
-	if state ~= "card" then
+	if state ~= "result" then
 		return
 	end
 	if not result then
-		runAgain()
+		toReady()
 		return
 	end
+	Sfx.play(if result.Win then "Win" else "Coins")
 	local percent = `NEW BEST! {math.floor(result.Percent)}%`
-	local info = { pay = "+$" .. Rules.format(result.Pay), button = "RUN AGAIN", win = result.Win }
+	local info = { pay = "+$" .. Rules.format(result.Pay), win = result.Win }
 	if result.Win then
 		info.title = "YOU BROKE OUT!"
-		info.say = if result.Special then "The golden goat is safe on your island!" else "The golden goat is still waiting."
-		info.button = "NEXT"
+		info.say = if result.Special then "The golden goat is in your garden!" else "The golden goat is still waiting."
 	elseif result.Close then
 		info.title = `SO CLOSE! {Rules.format(result.Left)} left`
 		info.say = if result.Record then percent else nil
 	elseif result.Record then
 		info.title = percent
 	end
-	Hud.card(info, runAgain)
-	refresh()
+	toReady(info)
+end
+
+local function garden()
+	local n = player:GetAttribute("Plot")
+	return Layout.plot(if n and n > 0 then n else 1)
 end
 
 local function cross()
 	state = "cross"
 	timer = 0
-	local x = Layout.islandX(lane)
-	-- from the end of the track straight to the foot of the bridge, then over it
-	Herd.gather(Vector3.new(laneX, 0, Layout.IslandZ), 10)
-	Herd.walkTo(Vector3.new(x, 0, Layout.IslandZ), Layout.IslandSize * 0.6)
-	if run.sim.Special then
-		local golden = Herd.model(run.track.Special, true)
-		golden.CFrame = CFrame.new(x + #islandAnimals % 5 * 5 - 10, Herd.ground(run.track.Special) + 1,
-			Layout.IslandZ - 8) * CFrame.Angles(0, if lane == 1 then -math.pi / 2 else math.pi / 2, 0)
-		golden.Parent = workspace
-		table.insert(islandAnimals, golden)
-		Herd.removeGolden()
-	end
-end
-
--- Buying by running up to a sign
-local function shop(root)
-	local near
-	for kind, board in boards() do
-		local offset = root.Position - board.Position
-		if math.abs(offset.X) < 4.5 and offset.Z > -2 and offset.Z < 5 then
-			near = kind
-		end
-	end
-	if near and (near ~= buying or os.clock() - lastBuy > 0.8) then
-		lastBuy = os.clock()
-		task.spawn(function()
-			Remotes.Buy:InvokeServer(near)
-		end)
-	end
-	buying = near
+	local home = garden()
+	-- the herd comes in through the gate
+	Herd.gather(home * Vector3.new(0, 0, -Layout.PlotDeep), 10)
+	Herd.walkTo(home.Position, Layout.PlotDeep * 0.6)
 end
 
 local function follow()
@@ -315,15 +332,24 @@ local function follow()
 	if not root then
 		return
 	end
-	humanoid.JumpPower = 0
-	humanoid.JumpHeight = 0
+	-- jumping is for the lobby only
+	local free = state == "ready"
+	humanoid.JumpPower = if free then StarterPlayer.CharacterJumpPower else 0
+	humanoid.JumpHeight = if free then StarterPlayer.CharacterJumpHeight else 0
 	if state == "ready" then
-		humanoid.WalkSpeed = 16
+		-- free walking; over the start line on the road = off he goes
+		humanoid.WalkSpeed = Layout.LobbySpeed
+		local z = root.Position.Z
+		if lastZ and lastZ > Layout.StartZ and z <= Layout.StartZ
+			and math.abs(root.Position.X - laneX) <= Layout.LaneWidth / 2 then
+			task.spawn(start)
+		end
+		lastZ = z
 		return
 	end
 	local velocity = Vector3.zero
 	if state == "run" then
-		local target = Vector3.new(laneX + herdX, root.Position.Y, Layout.StartZ - run.percent * Layout.StudsPerPercent)
+		local target = Vector3.new(laneX + herdX, root.Position.Y, Layout.frontZ(run.percent) + Layout.KeeperBehind)
 		velocity = (target - root.Position) * 5
 		if not run.ram then
 			velocity += Vector3.new(0, 0, -speed)
@@ -333,31 +359,72 @@ local function follow()
 	humanoid:Move(if velocity.Magnitude > 0.5 then velocity.Unit else Vector3.zero, false)
 end
 
+-- The camera of the web trial: behind and a bit above, straight down the lane, the herd in
+-- the lower part of the screen and the horizon in the upper third
 local function camera(dt)
 	local view = workspace.CurrentCamera
-	view.CameraType = Enum.CameraType.Scriptable
-	local _, _, root = character()
-	if not root then
+	if state == "ready" then
+		-- the usual Roblox camera in the lobby
+		if view.CameraType ~= Enum.CameraType.Custom then
+			local _, humanoid = character()
+			view.CameraType = Enum.CameraType.Custom
+			view.CameraSubject = humanoid
+			view.FieldOfView = 70
+		end
+		Course.horizon(laneX, 0)
 		return
 	end
+	view.CameraType = Enum.CameraType.Scriptable
 	local size = view.ViewportSize
-	local back = math.clamp(size.Y / math.max(1, size.X), 1, 1.7) -- a tall phone needs to stand farther
-	local focus = Vector3.new(laneX + (root.Position.X - laneX) * 0.5, 0, root.Position.Z)
-	local eye = focus + Vector3.new(0, 19, 21) * back
-	local look = focus + Vector3.new(0, 0, -19)
+	-- a tall phone stands farther so that the whole road fits
+	local back = math.clamp(size.Y / math.max(1, size.X) * 1.6, 1, 2)
+	local focus = Vector3.new(laneX, 0, Layout.frontZ(run.percent))
+	local eye = focus + Vector3.new(0, 16, 30) * back
+	local look = eye + Vector3.new(0, -8, -30)
 	if state == "cross" then
-		local island = Vector3.new(Layout.islandX(lane), 0, Layout.IslandZ)
-		eye = island + Vector3.new(if lane == 1 then 40 else -40, 34, 30) * back
-		look = island
+		local home = garden()
+		eye = home * (Vector3.new(0, 30, -42) * back)
+		look = home.Position
 	end
 	shake = math.max(0, shake - dt * 3)
 	local jolt = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * shake
 	view.CFrame = CFrame.lookAt(eye + jolt, look + jolt)
+	view.FieldOfView = 62 + math.max(0, shake - 0.9) * 6 -- a kick when a wall gives way
+	Course.horizon(laneX, focus.Z)
+end
+
+local function transparency(model, value)
+	for _, child in model:GetDescendants() do
+		if child:IsA("BasePart") or child:IsA("Decal") then
+			child.LocalTransparencyModifier = value
+		end
+	end
+end
+
+-- On a run the others are out of the way, in the lobby everybody is seen
+local wasHidden = false
+local function hide()
+	local hidden = state ~= "ready"
+	if not hidden and not wasHidden then
+		return
+	end
+	wasHidden = hidden
+	for _, other in Players:GetPlayers() do
+		local model = other.Character
+		if model and other ~= player then
+			transparency(model, if hidden then 1 else 0)
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid.DisplayDistanceType = if hidden
+					then Enum.HumanoidDisplayDistanceType.None
+					else Enum.HumanoidDisplayDistanceType.Viewer
+			end
+		end
+	end
 end
 
 local function step(dt)
 	dt = math.min(dt, 0.1)
-	local _, _, root = character()
 	local wanted = Steering.update(dt)
 	if state == "run" then
 		herdX += (wanted - herdX) * math.min(1, dt * 11)
@@ -368,36 +435,46 @@ local function step(dt)
 			if run.win then
 				cross()
 			else
-				task.spawn(showCard)
+				task.spawn(showResult)
 			end
 		end
 	elseif state == "cross" then
 		timer += dt
 		if timer >= CROSSING then
-			task.spawn(showCard)
-		end
-	elseif state == "ready" and root then
-		herdX = math.clamp(root.Position.X - laneX, -Layout.SteerHalf, Layout.SteerHalf) * 0.5
-		shop(root)
-		if root.Position.Z < Layout.StartZ and math.abs(root.Position.X - laneX) <= Layout.LaneWidth / 2 then
-			task.spawn(start)
+			task.spawn(showResult)
 		end
 	end
 
 	local percent = run.percent
 	local front = Vector3.new(laneX + herdX, 0, Layout.frontZ(percent))
-	Herd.update(dt, os.clock(), front, state == "run" and not run.ram)
-	Hud.power(if state == "ready" or state == "run" then root else nil, powerOf(run))
+	Herd.update(dt, os.clock(), front, state == "run" and not run.ram, state == "run")
+	puff -= dt
+	if state == "run" and not run.ram and puff <= 0 then
+		puff = 0.14
+		Fx.dust(front + Vector3.new(math.random(-3, 3), 0.8, 9), false)
+	end
+	Fx.update(dt)
+	Lobby.update(dt, state == "ready")
+	Hud.power(if state == "run" then Herd.kid else nil, powerOf(run), herdX > 4)
 	Hud.progress(run.lostAt or percent, player:GetAttribute("Best") or 0, specialAt(run.track))
 end
 
+local bought = levels()
+player.CameraMinZoomDistance = 22 -- the herd needs room on the screen
+Lobby.init(buy)
+Hud.init(start, buy)
 toReady()
 for _, name in { "Money", "Herd", "Horns", "MoneyLevel" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
-		refresh()
 		if state == "ready" then
 			prepare()
 		end
+		refresh()
+		local now = levels()
+		if now.Herd > bought.Herd or now.Horns > bought.Horns or now.Money > bought.Money then
+			Sfx.play("Buy")
+		end
+		bought = now
 	end)
 end
 workspace:GetAttributeChangedSignal("HerdTest"):Connect(function()
@@ -407,10 +484,12 @@ workspace:GetAttributeChangedSignal("HerdTest"):Connect(function()
 end)
 player.CharacterAdded:Connect(function()
 	toReady()
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable -- set anew for the new avatar
 end)
 
 RunService:BindToRenderStep("StampedeWalk", Enum.RenderPriority.Input.Value + 1, follow)
 RunService:BindToRenderStep("StampedeGame", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	step(dt)
 	camera(dt)
+	hide()
 end)
