@@ -10,6 +10,7 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 
 local Fx = require(script.Parent.Fx)
 local Herd = require(script.Parent.Herd)
+local Scenery = require(script.Parent.Scenery)
 local Sfx = require(script.Parent.Sfx)
 
 local Course = {}
@@ -195,6 +196,7 @@ function Course.build(track, lane)
 	local look = Looks[track.Id]
 	wood = look.Wall
 	paint(look)
+	Scenery.build(track)
 	laneX = Layout.laneX(lane)
 	for i, event in track.Events do
 		local model = Instance.new("Model")

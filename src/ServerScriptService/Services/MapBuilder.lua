@@ -44,17 +44,6 @@ local function tree(parent, x, z, height)
 	drawing.Parent = parent
 end
 
--- a little cage of the zoo beside the way
-local function crate(parent, x, z)
-	decoration(parent, "Floor", Vector3.new(9, 0.8, 7), CFrame.new(x, 0.4, z), rgb(216, 222, 232))
-	decoration(parent, "Roof", Vector3.new(9.6, 1, 7.6), CFrame.new(x, 6.4, z), rgb(216, 222, 232))
-	for i = -2, 2 do
-		for side = -1, 1, 2 do
-			decoration(parent, "Bar", Vector3.new(0.45, 5.4, 0.45), CFrame.new(x + i * 2, 3.4, z + side * 3.2), INK)
-		end
-	end
-end
-
 -- flat like the trial: the colours look as they are written, no shadows, no haze
 local function light()
 	for _, child in Lighting:GetChildren() do
@@ -229,25 +218,6 @@ function MapBuilder.build()
 	spawn.Parent = map
 	lobby(map)
 
-	-- trees and cages along the whole way, the same every time
-	local edge = Layout.laneX(Layout.Lanes) + Layout.LaneWidth / 2
-	for i = 0, math.floor((Balance.Length + 300) / 64) do
-		local z = nearZ - 10 - i * 64
-		for side = -1, 1, 2 do
-			local n = i * 2 + (side + 1) / 2
-			local x = side * (edge + 14 + n * 37 % 23)
-			if z < -20 then -- the lobby has its own trees
-				if n % 9 == 4 then
-					crate(map, x, z)
-				else
-					tree(map, x, z, 5 + n % 4)
-				end
-				if n % 5 == 0 then
-					tree(map, x + side * 24, z - 8, 7 + n % 3)
-				end
-			end
-		end
-	end
 	light()
 	sky()
 
