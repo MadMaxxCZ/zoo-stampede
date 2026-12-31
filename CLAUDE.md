@@ -1,0 +1,65 @@
+# CLAUDE.md
+
+Kontext pro Claude Code v tomhle repu. **Drž ho do 100 řádků.** Co je postavené a co netestované patří do `docs/STAV.md`, ne sem.
+
+## Projekt
+
+Roblox hra **Zoo Stampede**. Hráč vede stádo zvířat ze zoo domů na ostrov. Vybírá brány (+4 slepice, nebo x2), otvírá klece a stádo proráží zdi s číslem. Když na zeď nestačí, zvířata si sednou s hvězdičkami, hráč dostane peníze, vylepší stádo a běží znovu.
+
+- `docs/PLAN.md` je zdroj pravdy pro návrh a pořadí práce. Když se plán a kód rozcházejí, zeptej se, nehádej.
+- `docs/STAV.md` čti na začátku práce a po každé hotové věci ho uprav.
+- `docs/zadani/` jsou připravená zadání (prototyp, nová cesta, nové zvíře).
+- `docs/zkouska/index.html` je webová zkouška, která kluky bavila. Tak má hra působit: tempo, čísla, dojem z nárazu.
+
+Autor je Max, začátečník v Robloxu. Hru testují jeho synové David a Adam. Mluv česky, stručně a na konci vždy řekni další krok a jak ho vyzkoušet v Play.
+
+## Forge
+
+Obecná pravidla a postupy jsou v pluginu **forge** (`MadMaxxCZ/roblox-forge`), výtah se vkládá na začátek konverzace. Platí hlavně:
+
+- **`rules/prohra-ktera-plati.md` čti celé před každou změnou jádra hry.** Na něm hra stojí.
+- Změna = `/forge:zmena`: návrh, Maxův souhlas, stavba. Větší nová část = `/forge:funkce`, zkouška = `/forge:play-test`, 3D model = `/forge:model-3d`.
+- Chyba nebo poučení = `/forge:poucit`, ne do paměti a ne sem.
+- `forge.json`: `playGuard` je `false`, dokud hra nic neukládá. V kroku 3 ho smaž a do `stores` zapiš úložiště.
+
+## Kde co je
+
+| Cesta | Co |
+| --- | --- |
+| `src/ReplicatedStorage/Shared/Balance.lua` | Všechna čísla: zvířata, vylepšení, výplata a cesty (`Tracks`). Čísla nikam jinam nepiš |
+| `src/ReplicatedStorage/Shared/Rules.lua` | Čistá pravidla: stádo, jeden pokus (`play`), výplata, „so close“, pomoc zaseknutému |
+| `src/ServerScriptService/` | `Main.server.lua` a služby |
+| `src/StarterPlayer/StarterPlayerScripts/` | `Main.client.lua` a controllery |
+| `tools/tests/rules_test.lua` | Test pravidel i tempa (`lune run tools/tests/run.luau`, nebo Studio v Edit) |
+| `tools/sim/Robot.lua`, `robot.luau` | Robot přehraje celou hru. Pustit po každé změně čísla |
+| `tools/studio_bundle.py` | Zabalí skripty pro přenos do Studia |
+
+Složky v `src/` odpovídají místům ve Studiu. `*.server.lua` je Script, `*.client.lua` LocalScript, ostatní ModuleScript.
+
+## Pravidla téhle hry
+
+- **Klient běh kreslí, server ho přepočítá.** Klient pošle jen volby (vlevo, vpravo, klec ano nebo ne), server z nich spočítá výsledek přes `Rules.play`, ověří čas od startu a zaplatí. Peníze, sílu ani „vyhrál jsem“ od klienta nebere.
+- **V běhu nic nerozhoduje náhoda.** Číslo na zdi je vidět předem. Proto smí hra říct „SO CLOSE!“, a jen když to říká `Rules.close`.
+- **Každý pokus zaplatí a do 10 vteřin od prohry běží další.** Slovo „lost“ ani „failed“ ve hře není.
+- **Zvířatům se nic nestane.** Sednou si s hvězdičkami a při dalším běhu jsou zpátky. Zvíře na ostrově hráč nikdy neztratí.
+- **Po prohře žádná nabídka za Robuxy** a vedle cedulí s vylepšením taky ne. Síla, peníze ani pokusy se neprodávají.
+- **Cesta je samostatný díl:** jedna tabulka v `Balance.Tracks` a jedna kulisa. Nová cesta nesahá na zbytek hry.
+- **Zvířata jsou jen na klientovi**, bez Humanoidu, nejvýš `Balance.ShownAnimals` najednou. Po každé změně zvířat změřit telefon.
+
+## Slovníček
+
+Kód a texty ve hře anglicky, s Maxem česky.
+
+| Česky | Ve hře a v kódu |
+| --- | --- |
+| Stádo, rohy, peníze (tři cedule) | Herd, Horns, Money |
+| Cesta (Zoo, město, přístav, pláž) | Track (The Zoo, The Town, The Harbor, The Beach) |
+| Jeden pokus | Run |
+| Brána, klec, zeď | Gate, Cage, Wall |
+| Zlaté zvíře v kleci | Special (ve hře SAVE ME!) |
+| Ostrov | Island |
+| Cesta dne | Road of the Day |
+
+## Git
+
+Pushuje se do `main`. Před commitem `git pull`, commitovat jen vlastní soubory. Soubory místa (`.rbxl`) do repa nepatří.

@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "roblox-forge": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/MadMaxxCZ/roblox-forge.git"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "forge@roblox-forge": true
+  }
+}

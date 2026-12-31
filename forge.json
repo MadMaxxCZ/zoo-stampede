@@ -1,0 +1,15 @@
+{
+  "forgeVersion": "0.39.0",
+  "playGuard": false,
+  "game": {
+    "name": "Zoo Stampede",
+    "releaseBy": null,
+    "audience": "9-14",
+    "groupId": 825206092,
+    "universeId": 0,
+    "placeId": 0
+  },
+  "layers": [],
+  "core": {},
+  "stores": []
+}

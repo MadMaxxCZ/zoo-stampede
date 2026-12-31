@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.blend1
+/exports/
+*.rbxmx
+__pycache__/
+.playwright-mcp/
+.claude/settings.local.json
+docs/analysis/inputs/videos/
+docs/analysis/**/frames/
+docs/analysis/playtests/
+.forge/

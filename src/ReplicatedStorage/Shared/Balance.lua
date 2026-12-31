@@ -1,0 +1,112 @@
+-- Every number of the game. Services and controllers read them from here, none is typed
+-- anywhere else. Animals, gates, cages and walls come from the browser trial that the kids
+-- played (docs/zkouska/index.html); what a run pays was tuned again here with the robot.
+-- Change a number, then run:  lune run tools/sim/robot.luau
+local Balance = {}
+
+Balance.PlayersPerServer = 6
+
+-- The herd ------------------------------------------------------------------------
+-- Weakest first: they ram in this order, so the strong ones last to the end.
+Balance.Order = { "Hen", "Goat", "Cow", "Rhino", "Elephant" }
+Balance.Power = { Hen = 1, Goat = 3, Cow = 8, Rhino = 25, Elephant = 70 }
+Balance.ShownAnimals = 54 -- more are only counted, not drawn
+Balance.ShownAnimalsOfOthers = 8 -- in the lane of another player
+
+-- One run -------------------------------------------------------------------------
+Balance.Length = 1200 -- studs of a track
+Balance.Speed = 3.1 -- percent of the track per second, about 37 studs
+Balance.RamsPerSecond = 16 -- animals that hit a wall per second ...
+Balance.RamSeconds = 2.2 -- ... but a big herd is through (or gone) within this time
+Balance.WallDepth = 3 -- the last percents before a wall fill up while it is being broken
+
+-- Three signs at the start -----------------------------------------------------------
+-- Price of the next level = Price x Grow ^ level, what it does = Effect ^ level
+Balance.Upgrades = {
+	Herd = { Price = 30, Grow = 1.36, Effect = 1.3 }, -- power of the herd at the start
+	Horns = { Price = 30, Grow = 1.36, Effect = 1.2 }, -- power of every animal
+	Money = { Price = 40, Grow = 1.5, Effect = 1.22 }, -- what a run pays
+}
+Balance.StartPower = 3 -- three hens
+-- The herd at the start turns into better animals: one stronger animal as soon as there is
+-- twice its power and a bit
+Balance.TradeUp = { Times = 2, Plus = 2 }
+
+-- What a run pays ------------------------------------------------------------------
+-- Track.Pay x (Base + Far x share ^ Curve) x Money. Steeper than in the trial, where a quick
+-- crash into the first wall paid more per second than running on (the test checks that).
+Balance.Pay = { Base = 0.2, Far = 1.7, Curve = 1.2, Win = 2 }
+Balance.Close = 0.13 -- "SO CLOSE!" when at most this part of the wall was left
+
+-- Quiet help for who is stuck: after After runs without a new best every further one gives
+-- the herd Step more power, at most Max. Never written on the screen. Not in the trial.
+Balance.Help = { After = 3, Step = 0.05, Max = 0.25 }
+
+-- The island ----------------------------------------------------------------------
+-- An animal brought home earns this part of its track's Pay per minute (an estimate)
+Balance.Island = { PerMinute = 0.4, OfflineShare = 0.1, OfflineHours = 8 }
+
+-- Tracks --------------------------------------------------------------------------
+-- At = percent of the track. Wall numbers are multiplied by WallScale. Side: -1 left, 1 right.
+-- Special = the animal in the cage that has to run along to the end to live on the island.
+local function add(animal, count)
+	return { Animal = animal, Count = count }
+end
+local DOUBLE = { Times = 2 }
+
+Balance.Tracks = {
+	{ Id = "Zoo", Special = "Goat", Pay = 125, WallScale = 1, Events = {
+		{ At = 9, Gate = { add("Hen", 4), add("Goat", 1) } },
+		{ At = 24, Wall = 8 },
+		{ At = 31, Gate = { add("Goat", 2), add("Hen", 5) } },
+		{ At = 37, Cage = 6, Side = -1, Inside = add("Goat", 4) },
+		{ At = 46, Wall = 21 },
+		{ At = 52, Gate = { DOUBLE, add("Cow", 1) } },
+		{ At = 58, Cage = 8, Side = 1, Special = true },
+		{ At = 70, Wall = 20 },
+		{ At = 76, Gate = { add("Goat", 4), DOUBLE } },
+		{ At = 83, Cage = 20, Side = 1, Inside = add("Cow", 5) },
+		{ At = 100, Wall = 84 },
+	} },
+	{ Id = "Town", Special = "Cow", Pay = 330, WallScale = 3.6, Events = {
+		{ At = 9, Gate = { add("Goat", 3), add("Hen", 7) } },
+		{ At = 23, Wall = 13 },
+		{ At = 30, Cage = 14, Side = 1, Inside = add("Cow", 4) },
+		{ At = 36, Gate = { DOUBLE, add("Cow", 2) } },
+		{ At = 46, Wall = 92 },
+		{ At = 53, Cage = 40, Side = -1, Special = true },
+		{ At = 59, Gate = { add("Cow", 5), DOUBLE } },
+		{ At = 71, Wall = 190 },
+		{ At = 77, Cage = 60, Side = -1, Inside = add("Rhino", 5) },
+		{ At = 84, Gate = { DOUBLE, add("Rhino", 2) } },
+		{ At = 100, Wall = 520 },
+	} },
+	{ Id = "Harbor", Special = "Rhino", Pay = 1400, WallScale = 45, Events = {
+		{ At = 9, Gate = { add("Cow", 3), DOUBLE } },
+		{ At = 22, Wall = 30 },
+		{ At = 29, Cage = 60, Side = -1, Inside = add("Rhino", 4) },
+		{ At = 36, Gate = { add("Rhino", 3), DOUBLE } },
+		{ At = 47, Wall = 250 },
+		{ At = 54, Cage = 150, Side = 1, Special = true },
+		{ At = 60, Gate = { DOUBLE, add("Rhino", 5) } },
+		{ At = 72, Wall = 800 },
+		{ At = 78, Cage = 220, Side = 1, Inside = add("Elephant", 7) },
+		{ At = 85, Gate = { add("Elephant", 4), DOUBLE } },
+		{ At = 100, Wall = 2300 },
+	} },
+	{ Id = "Beach", Special = "Elephant", Pay = 7000, WallScale = 1100, Events = {
+		{ At = 9, Gate = { DOUBLE, add("Rhino", 3) } },
+		{ At = 22, Wall = 130 },
+		{ At = 29, Cage = 240, Side = 1, Inside = add("Elephant", 5) },
+		{ At = 36, Gate = { DOUBLE, add("Elephant", 3) } },
+		{ At = 47, Wall = 950 },
+		{ At = 54, Cage = 600, Side = -1, Special = true },
+		{ At = 60, Gate = { add("Elephant", 9), DOUBLE } },
+		{ At = 72, Wall = 3300 },
+		{ At = 78, Cage = 900, Side = -1, Inside = add("Elephant", 28) },
+		{ At = 85, Gate = { DOUBLE, add("Elephant", 12) } },
+		{ At = 100, Wall = 9800 },
+	} },
+}
+
+return Balance
