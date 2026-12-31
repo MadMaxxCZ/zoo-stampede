@@ -120,6 +120,15 @@ local second = Rules.trackFor(1, 1)
 ok(second.WallScale == zoo.WallScale * 2 and second.Events == zoo.Events and zoo.WallScale == 1, "round 1 doubles the walls only")
 ok(Rules.trackFor(1, 0).WallScale == zoo.WallScale, "round 0 is the track itself")
 
+-- A win leads to the next track; after the last one it is played again, walls harder
+local nextTrack, nextRound = Rules.advance(1, 0)
+ok(nextTrack == 2 and nextRound == 0, "a win on the first track leads to the second")
+nextTrack, nextRound = Rules.advance(#Balance.Tracks, 0)
+ok(nextTrack == #Balance.Tracks and nextRound == 1, "the last track comes again, harder")
+for _, track in Balance.Tracks do
+	ok(type(track.Name) == "string", track.Id .. " has a name for the card")
+end
+
 -- Short numbers, rounded up, never 1000K
 for value, text in { [0] = "0", [1] = "1", [7.2] = "8", [999] = "999", [1000] = "1K", [1940] = "1.9K", [104000] = "104K",
 	[999500] = "1M", [10800000] = "11M" } do

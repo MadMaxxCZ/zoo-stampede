@@ -29,6 +29,7 @@ Obecná pravidla a postupy jsou v pluginu **forge** (`MadMaxxCZ/roblox-forge`), 
 | `src/ReplicatedStorage/Shared/Balance.lua` | Všechna čísla: zvířata, vylepšení, výplata a cesty (`Tracks`). Čísla nikam jinam nepiš |
 | `src/ReplicatedStorage/Shared/Rules.lua` | Čistá pravidla: stádo, jeden pokus (`play`), výplata, „so close“, pomoc zaseknutému |
 | `src/ReplicatedStorage/Shared/Layout.lua` | Rozměry mapy (kde jsou dráhy, start, cedule, ostrov) |
+| `src/ReplicatedStorage/Shared/Looks.lua` | Barvy kulisy každé cesty (tráva, cesta, zdi, kopce) |
 | `src/ServerScriptService/` | `Main.server.lua`, `MapBuilder` (mapa vzniká ze skriptu při startu) a `GameService` |
 | `src/StarterPlayer/StarterPlayerScripts/` | `Main.client.lua` a controllery |
 | `tools/tests/rules_test.lua` | Test pravidel i tempa (`lune run tools/tests/run.luau`, nebo Studio v Edit) |

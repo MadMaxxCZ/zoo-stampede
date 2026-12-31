@@ -175,24 +175,36 @@ function MapBuilder.build()
 
 	local farZ = -Balance.Length - 900
 	local nearZ = Layout.LobbyBack + 40
+	-- the way beyond the start line: every client paints it in the colours of its track, so
+	-- it is never streamed out (it would come back in the server's colours)
+	local way = Instance.new("Model")
+	way.Name = "Way"
+	way.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	way.Parent = map
 	-- in pieces: a part longer than 2048 studs is silently cut short, and the lobby had no floor
-	for from = farZ, nearZ - 1, 1024 do
-		local to = math.min(nearZ, from + 1024)
-		part(map, "Ground", Vector3.new(2000, 4, to - from), CFrame.new(0, -2, (from + to) / 2), rgb(108, 198, 68))
+	local function ground(parent, name, from, to)
+		for z = from, to - 1, 1024 do
+			local far = math.min(to, z + 1024)
+			part(parent, name, Vector3.new(2000, 4, far - z), CFrame.new(0, -2, (z + far) / 2), rgb(108, 198, 68))
+		end
 	end
+	ground(way, "Ground", farZ, Layout.StartZ)
+	ground(map, "LobbyGround", Layout.StartZ, nearZ)
 	-- stripes across the grass and the roads, so that the running is seen
 	local BAND = 24
 	for z = nearZ - BAND * 1.5, farZ + BAND, -BAND * 2 do
-		decoration(map, "GrassStripe", Vector3.new(2000, 0.1, BAND), CFrame.new(0, 0.05, z), rgb(98, 186, 59))
+		local beyond = z + BAND / 2 <= Layout.StartZ
+		decoration(if beyond then way else map, if beyond then "GrassStripe" else "LobbyStripe",
+			Vector3.new(2000, 0.1, BAND), CFrame.new(0, 0.05, z), rgb(98, 186, 59))
 	end
 
 	for lane = 1, Layout.Lanes do
 		local x = Layout.laneX(lane)
 		local length = Balance.Length + 200
 		local middle = 60 - length / 2
-		part(map, "Road" .. lane, Vector3.new(Layout.LaneWidth, 0.4, length), CFrame.new(x, 0.2, middle), rgb(236, 203, 140))
+		part(way, "Road", Vector3.new(Layout.LaneWidth, 0.4, length), CFrame.new(x, 0.2, middle), rgb(236, 203, 140))
 		for z = 60 - BAND / 2, 60 - length + BAND / 2, -BAND * 2 do
-			decoration(map, "RoadStripe", Vector3.new(Layout.LaneWidth, 0.1, BAND), CFrame.new(x, 0.42, z), rgb(228, 192, 124))
+			decoration(way, "RoadStripe", Vector3.new(Layout.LaneWidth, 0.1, BAND), CFrame.new(x, 0.42, z), rgb(228, 192, 124))
 		end
 		for side = -1, 1, 2 do
 			decoration(map, "Kerb", Vector3.new(1.4, 0.8, length),

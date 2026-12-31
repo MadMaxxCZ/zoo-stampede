@@ -55,7 +55,7 @@ end
 local DOUBLE = { Times = 2 }
 
 Balance.Tracks = {
-	{ Id = "Zoo", Special = "Goat", Pay = 125, WallScale = 1, Events = {
+	{ Id = "Zoo", Name = "The Zoo", Special = "Goat", Pay = 125, WallScale = 1, Events = {
 		{ At = 9, Gate = { add("Hen", 4), add("Goat", 1) } },
 		{ At = 24, Wall = 8 },
 		{ At = 31, Gate = { add("Goat", 2), add("Hen", 5) } },
@@ -68,7 +68,7 @@ Balance.Tracks = {
 		{ At = 83, Cage = 20, Side = 1, Inside = add("Cow", 5) },
 		{ At = 100, Wall = 84 },
 	} },
-	{ Id = "Town", Special = "Cow", Pay = 330, WallScale = 3.6, Events = {
+	{ Id = "Town", Name = "The Town", Special = "Cow", Pay = 330, WallScale = 3.6, Events = {
 		{ At = 9, Gate = { add("Goat", 3), add("Hen", 7) } },
 		{ At = 23, Wall = 13 },
 		{ At = 30, Cage = 14, Side = 1, Inside = add("Cow", 4) },
@@ -81,7 +81,7 @@ Balance.Tracks = {
 		{ At = 84, Gate = { DOUBLE, add("Rhino", 2) } },
 		{ At = 100, Wall = 520 },
 	} },
-	{ Id = "Harbor", Special = "Rhino", Pay = 1400, WallScale = 45, Events = {
+	{ Id = "Harbor", Name = "The Harbor", Special = "Rhino", Pay = 1400, WallScale = 45, Events = {
 		{ At = 9, Gate = { add("Cow", 3), DOUBLE } },
 		{ At = 22, Wall = 30 },
 		{ At = 29, Cage = 60, Side = -1, Inside = add("Rhino", 4) },
@@ -94,7 +94,7 @@ Balance.Tracks = {
 		{ At = 85, Gate = { add("Elephant", 4), DOUBLE } },
 		{ At = 100, Wall = 2300 },
 	} },
-	{ Id = "Beach", Special = "Elephant", Pay = 7000, WallScale = 1100, Events = {
+	{ Id = "Beach", Name = "The Beach", Special = "Elephant", Pay = 7000, WallScale = 1100, Events = {
 		{ At = 9, Gate = { DOUBLE, add("Rhino", 3) } },
 		{ At = 22, Wall = 130 },
 		{ At = 29, Cage = 240, Side = 1, Inside = add("Elephant", 5) },

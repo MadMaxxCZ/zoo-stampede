@@ -4,7 +4,7 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 
 ## Další krok
 
-**Max, David a Adam zkusí lobby** (postavené 31. 12. 2026 podle `docs/superpowers/specs/2026-12-31-lobby-design.md`): vylepšit se na ceduli, přejít startovní čáru, po běhu znovu. Potom zkouška na telefonu (snímky s plným stádem a zahrádkami) a 1. brána z plánu.
+**Max, David a Adam zahrají, co nejvíc cest dojdou** (po výhře v Zoo přijde The Town, The Harbor, The Beach) a spočítají pokusy. Potom kulisy cest (domy, kontejnery, pláž) místo stromů a klecí, zkouška na telefonu a 1. brána z plánu.
 
 ## Hotové
 
@@ -32,9 +32,11 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 - 31. 12. 2026: zahrádky předělané podle Maxe: kreslené (obrázek `90078042972930` pod skupinou), v kruhu kolem náměstí místo dvou řad, zvířata menší (slepice v lobby i v běhu pod hráčem). V Play na počítači prošlo. Neprohlédnutý přeběh stáda do zahrádky po výhře; na telefonu změřit 20 zahrádek. Obrázek pro skupinu se nahrává přes Open Cloud s `groupId`, nástroj `upload_image` ho dá na osobní účet a ve hře se nenačte.
 - 31. 12. 2026: vlastní postava v běhu jako papírová figurka, v lobby 3D bez obrysu (Max schválil zkoušku). `ViewportFrame` se v billboardu vykreslí jen, když billboard leží v `PlayerGui`. Netestované: telefon (výkon a paměť), jiné avatary, respawn, pohled z boku (ukazuje se záda).
 - 31. 12. 2026: podél cesty zhruba třetina stromů (Max: je jich moc). V Play zatím neprohlédnuto.
+- 31. 12. 2026: **čtyři cesty** (Max schválil): výhra posune hráče na další, po pláži se opakuje s tvrdšími zdmi (`Rules.advance`). Barvy trávy, cesty, zdí a kopců podle cesty jsou v `Shared/Looks` a maluje si je klient; cesta za čárou je model `Map.Way` (Persistent, kvůli streamování). V Play na počítači prošla výhra v Zoo, karta s `Next: The Town` a prohraný běh ve městě; přístav a pláž jen vzhled.
 
 ## Netestované
 
+- **Cesty:** výhra ve městě, přístavu a na pláži, opakování pláže, zlatá kráva, nosorožec a slon v zahrádce, dva hráči na různých cestách. V přístavu stojí stromy ve vodě (vyřeší kulisy). Celý `rules_test.lua` po změně neběžel (není `lune`), ve Studiu prošly jen nové kontroly.
 - **Lobby:** dva a víc hráčů (cizí stáda a zahrádky), 20 hráčů, telefon (dotyk, výška obrazovky, snímky), otáčení kamerou, klávesa E u cedule, přeběh stáda do zahrádky po výhře (kamera), respawn během běhu. `rules_test.lua` po změně `PlayersPerServer` neběžel (na počítači není `lune`).
 - **Zvuky poslechem** (v Play se jen načetly), hlasitosti. Slepice a kráva vlastní hlas nemají.
 - Výkon: 54 kreslených zvířat, stromy a rozbití zdi **změřit na telefonu**. Zlaté zvíře v kleci, ostrov a okno po výhře v kresleném vzhledu neprohlédnuté.

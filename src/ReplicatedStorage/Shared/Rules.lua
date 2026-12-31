@@ -126,6 +126,14 @@ function Rules.trackFor(number, round)
 	return track
 end
 
+-- Where a win on track `number` leads: the next one; the last one comes again, walls harder
+function Rules.advance(number, round)
+	if number < #Balance.Tracks then
+		return number + 1, 0
+	end
+	return number, round + 1
+end
+
 -- One run -------------------------------------------------------------------------
 
 -- What a wall, or a cage, starts with

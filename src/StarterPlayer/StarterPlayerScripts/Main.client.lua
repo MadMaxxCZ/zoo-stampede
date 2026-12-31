@@ -22,7 +22,6 @@ local Hud = require(Controllers:WaitForChild("Hud"))
 local Lobby = require(Controllers:WaitForChild("Lobby"))
 local Paper = require(Controllers:WaitForChild("Paper"))
 
-local TRACK = 1
 local AFTER = 1.4 -- seconds from the last hit back to the start: time to see the stars
 local CROSSING = 3 -- seconds of the herd running to the garden
 local showResult -- defined below
@@ -93,7 +92,7 @@ end
 -- The walls of the next run stand beyond the line, to be seen from the lobby
 local function prepare()
 	local upgrades = levels()
-	local track = Rules.trackFor(TRACK, player:GetAttribute("Round") or 0)
+	local track = Rules.trackFor(player:GetAttribute("Track") or 1, player:GetAttribute("Round") or 0)
 	run = {
 		track = track,
 		sim = Rules.begin(upgrades, player:GetAttribute("Stuck") or 0),
@@ -166,8 +165,9 @@ local function start()
 		toReady()
 		return
 	end
-	run.track = Rules.trackFor(TRACK, answer.Round)
+	run.track = Rules.trackFor(answer.Track, answer.Round)
 	run.sim = Rules.begin(answer.Upgrades, answer.Stuck)
+	Course.build(run.track, lane)
 	drawHerd()
 	herdX = 0
 	Steering.setEnabled(true, 0)
@@ -303,8 +303,14 @@ function showResult()
 	local percent = `NEW BEST! {math.floor(result.Percent)}%`
 	local info = { pay = "+$" .. Rules.format(result.Pay), win = result.Win }
 	if result.Win then
-		info.title = "YOU BROKE OUT!"
-		info.say = if result.Special then "The golden goat is in your garden!" else "The golden goat is still waiting."
+		local golden = `golden {string.lower(run.track.Special)}`
+		info.title = if run.track.Id == "Zoo" then "YOU BROKE OUT!" else "YOU MADE IT!"
+		info.say = if result.Special then `The {golden} is in your garden!`
+			elseif result.Next then `The {golden} stayed behind.`
+			else `The {golden} is still waiting.`
+		if result.Next then
+			info.say ..= ` Next: {result.Next}`
+		end
 	elseif result.Close then
 		info.title = `SO CLOSE! {Rules.format(result.Left)} left`
 		info.say = if result.Record then percent else nil
@@ -466,7 +472,7 @@ Lobby.init(buy)
 Paper.init()
 Hud.init(start, buy)
 toReady()
-for _, name in { "Money", "Herd", "Horns", "MoneyLevel" } do
+for _, name in { "Money", "Herd", "Horns", "MoneyLevel", "Track", "Round" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		if state == "ready" then
 			prepare()

@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 
 local Art = require(ReplicatedStorage.Shared.Art)
 local Layout = require(ReplicatedStorage.Shared.Layout)
+local Looks = require(ReplicatedStorage.Shared.Looks)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 
 local Fx = require(script.Parent.Fx)
@@ -125,7 +126,7 @@ local function cage(model, event, z, track)
 	return sign(plate, "", WHITE, Vector2.new(13, 6))
 end
 
-local WOOD = Color3.fromRGB(184, 115, 58)
+local wood = Looks.Zoo.Wall -- the walls of the track being built
 
 local function shade(color, k)
 	return Color3.new(math.min(1, color.R * k), math.min(1, color.G * k), math.min(1, color.B * k))
@@ -141,12 +142,12 @@ local function wall(model, event, z, last)
 	for i = 1, columns do
 		local tall = height * (0.94 + (i % 3) * 0.04)
 		local x = left + width * (i - 0.5)
-		local color = shade(WOOD, 0.9 + (i % 2) * 0.16)
+		local color = shade(wood, 0.9 + (i % 2) * 0.16)
 		for row = 1, rows do
 			local each = tall / rows
 			part(model, Vector3.new(width - 0.35, each, 1.6), Vector3.new(x, each * (row - 0.5), z - 1), color).Name = "Chunk"
 		end
-		part(model, Vector3.new(width - 0.35, 0.7, 1.9), Vector3.new(x, tall + 0.35, z - 1), shade(WOOD, 1.45)).Name = "Chunk"
+		part(model, Vector3.new(width - 0.35, 0.7, 1.9), Vector3.new(x, tall + 0.35, z - 1), shade(wood, 1.45)).Name = "Chunk"
 	end
 	-- the ink line between the boards; no dark sheet behind, a fallen board leaves a real hole
 	for i = 0, columns do
@@ -156,7 +157,7 @@ local function wall(model, event, z, last)
 		for i = 1, 4 do
 			local long = Layout.LaneWidth / 4
 			part(model, Vector3.new(long - 0.2, height * 0.1, 0.5), Vector3.new(left + long * (i - 0.5), height * share, z + 0.05),
-				shade(WOOD, 1.2)).Name = "Chunk"
+				shade(wood, 1.2)).Name = "Chunk"
 		end
 	end
 	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(laneX, height * 0.58, z + 1), GOLD)
@@ -175,8 +176,25 @@ function Course.clear()
 	table.clear(things)
 end
 
+local horizon
+
+-- the way and the far hills in the colours of the track
+local function paint(look)
+	for _, list in { workspace:WaitForChild("Map"):WaitForChild("Way"):GetChildren(), horizon:GetChildren() } do
+		for _, child in list do
+			local color = look[child.Name]
+			if color then
+				child.Color = color
+			end
+		end
+	end
+end
+
 function Course.build(track, lane)
 	Course.clear()
+	local look = Looks[track.Id]
+	wood = look.Wall
+	paint(look)
 	laneX = Layout.laneX(lane)
 	for i, event in track.Events do
 		local model = Instance.new("Model")
@@ -244,7 +262,7 @@ function Course.hit(index, left)
 	punch(thing.number)
 	local at = thing.number.Parent.Parent.Position
 	local spot = at + Vector3.new(math.random(-11, 11), math.random(-3, 1), 0)
-	Fx.splinters(spot, 2, WOOD)
+	Fx.splinters(spot, 2, wood)
 	Fx.dust(spot, false)
 	Sfx.play("Hit", 1.3 - 0.4 * left / whole)
 
@@ -302,21 +320,21 @@ function Course.remove(index)
 end
 
 -- The far hills and the clouds keep their distance, like on the web
-local horizon
 local FAR = 620
 
 local function buildHorizon()
 	horizon = Instance.new("Model")
 	horizon.Name = "MyHorizon"
 	local wide = 140
-	local function hills(heights, color, z, shift)
+	local function hills(name, heights, color, z, shift)
 		local start = -(#heights - 1) * wide / 2 + shift
 		for i = 1, #heights - 1 do
 			local a, b = heights[i], heights[i + 1]
 			local x = start + (i - 0.5) * wide
 			local low, high = math.min(a, b), math.max(a, b)
-			part(horizon, Vector3.new(wide, low, 1), Vector3.new(x, low / 2, z), color)
+			part(horizon, Vector3.new(wide, low, 1), Vector3.new(x, low / 2, z), color).Name = name
 			local slope = Instance.new("WedgePart")
+			slope.Name = name
 			slope.Anchored = true
 			slope.CanCollide = false
 			slope.CanQuery = false
@@ -329,8 +347,8 @@ local function buildHorizon()
 			slope.Parent = horizon
 		end
 	end
-	hills({ 70, 96, 62, 104, 74, 112, 68, 90, 60, 108, 72, 98, 66, 100, 70 }, Color3.fromRGB(122, 196, 196), -FAR - 30, 60)
-	hills({ 34, 52, 30, 46, 26, 40, 34, 56, 28, 48, 32, 60, 30, 50, 36 }, Color3.fromRGB(78, 180, 98), -FAR, 0)
+	hills("FarHill", { 70, 96, 62, 104, 74, 112, 68, 90, 60, 108, 72, 98, 66, 100, 70 }, Color3.fromRGB(122, 196, 196), -FAR - 30, 60)
+	hills("Hill", { 34, 52, 30, 46, 26, 40, 34, 56, 28, 48, 32, 60, 30, 50, 36 }, Color3.fromRGB(78, 180, 98), -FAR, 0)
 	for _, disc in { { 100, 0.75, Color3.fromRGB(255, 240, 150) }, { 66, 0, Color3.fromRGB(255, 214, 66) } } do
 		local sun = part(horizon, Vector3.new(1, disc[1], disc[1]), Vector3.new(-330, 225, -FAR - 40), disc[3], Enum.Material.Neon)
 		sun.Shape = Enum.PartType.Cylinder

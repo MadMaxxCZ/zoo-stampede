@@ -12,7 +12,6 @@ local GameService = {}
 
 local EARLIEST = 0.9 -- a run may not end sooner than this part of its own length
 local BUY_PAUSE = 0.1
-local TRACK = 1
 
 local sessions = {}
 
@@ -22,6 +21,7 @@ local function publish(player, session)
 	player:SetAttribute("Horns", session.upgrades.Horns)
 	player:SetAttribute("MoneyLevel", session.upgrades.Money)
 	player:SetAttribute("Best", session.best)
+	player:SetAttribute("Track", session.track)
 	player:SetAttribute("Round", session.round)
 	player:SetAttribute("Stuck", session.stuck)
 	player:SetAttribute("Saved", table.concat(session.saved, ",")) -- golden animals in the garden
@@ -74,6 +74,7 @@ local function join(player)
 		upgrades = { Herd = 0, Horns = 0, Money = 0 },
 		best = 0,
 		stuck = 0,
+		track = 1,
 		round = 0,
 		run = nil,
 		bought = 0,
@@ -109,11 +110,13 @@ local function startRun(player)
 		started = os.clock(),
 		upgrades = table.clone(session.upgrades),
 		stuck = session.stuck,
+		track = session.track,
 		round = session.round,
 	}
 	return {
 		Upgrades = session.run.upgrades,
 		Stuck = session.run.stuck,
+		Track = session.run.track,
 		Round = session.run.round,
 	}
 end
@@ -124,7 +127,7 @@ local function finishRun(player, sent)
 	if not run then
 		return nil
 	end
-	local track = Rules.trackFor(TRACK, run.round)
+	local track = Rules.trackFor(run.track, run.round)
 	local result = Rules.play(track, run.upgrades, Rules.decode(track, sent), run.stuck)
 	if os.clock() - run.started < EARLIEST * result.Seconds then
 		warn(`{player.Name}: run ended too soon, not paid`)
@@ -143,7 +146,7 @@ local function finishRun(player, sent)
 		if result.Special and #session.saved < 6 then
 			table.insert(session.saved, track.Special)
 		end
-		session.round += 1
+		session.track, session.round = Rules.advance(session.track, session.round)
 		session.best = 0
 		session.stuck = 0
 	end
@@ -156,6 +159,7 @@ local function finishRun(player, sent)
 		Record = record,
 		Win = result.Win,
 		Special = result.Win and result.Special,
+		Next = if session.track ~= run.track then Balance.Tracks[session.track].Name else nil,
 		Close = Rules.close(result),
 		Left = result.Left,
 	}
