@@ -243,6 +243,29 @@ Jeden update = jedna změna = jedno číslo, v sobotu v 16:00.
 | Zítra, za týden, za měsíc | Cesta dne, džungle, vůdce, nekonečná cesta |
 | Základ platformy | Odznaky: první výhra, každá cesta, první duhové zvíře, sobotní zeď. V seznamu hráčů sloupec `Best` (nejdelší cesta). Upozornění na zvíře dne až po vydání |
 
+## Co hra musí mít a kdy to bude
+
+Podle tabulky v `rules/nova-hra.md`.
+
+| Kdy | Co | U nás | Krok |
+| --- | --- | --- | --- |
+| Před kliknutím | název, ikona, popis | ikona s nárazem do zdi, vyzkoušet na pěti dětech | 6 |
+| 0 až 15 s | hráč drží první věc, žádné okno | stádo před ním, první brána ve 3. vteřině běhu | 1 |
+| Do 60 s | první odměna jako scéna | peníze po prvním pokusu, zeď, která se rozletí ve druhém | 1 |
+| Do 90 s | první nákup, který je znát | dvě cedule hned po prvním pokusu | 1 |
+| Do 5 min | něco opravdu nového | ostrov po první výhře a druhá cesta | 2 |
+| Celé sezení | jedno číslo, další cíl na dohled | síla stáda, pruh cesty, čárka BEST | 1 |
+| | překvapení | vzácný kus v kleci | 6 |
+| Při odchodu | doma něco běží | ostrov vydělává | 3 |
+| 2. den | přivítání a nový úkol | `Your island earned $X` a cesta dne | 3 |
+| 2. týden | nová činnost | džungle, vůdce stáda | 5 |
+| 2. měsíc | cíl bez konce | nekonečná cesta, album | 5 a 6 |
+| Pořád | s kamarádem lepší | sobotní zeď; **zatím nejslabší místo** | 6 |
+| | čistá obrazovka | v běhu jen síla, pruh a peníze | 1 |
+| | styl, kterého zvládneme hodně | zvíře bez kostí z jednoho dílu | 4 |
+| | obsah z dílů | cesta = tabulka a kulisa | 0, hotovo |
+| | příjem bez tlaku | jen vzhled, nic po prohře | 6 |
+
 ## Co vzít z pluginu forge
 
 | Máme hotové | Nové |

@@ -9,7 +9,7 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 ## Hotové
 
 - 31. 12. 2026: webová zkouška `docs/zkouska/index.html` (čtyři cesty, zvuk, tlačítko Start over). Max a kluci ji hráli a bavila je; počty pokusů nemáme zapsané.
-- 31. 12. 2026: založené repo, plugin forge 0.39.0, plán, zadání. `Balance` (všechna čísla a čtyři cesty) a `Rules` (jeden pokus, výplata, pomoc zaseknutému) s testem `tools/tests/rules_test.lua`, který nechá robota celou hru 60krát přehrát.
+- 31. 12. 2026: založené repo, plugin forge 0.39.1, plán, zadání. `Balance` (všechna čísla a čtyři cesty) a `Rules` (jeden pokus, výplata, pomoc zaseknutému) s testem `tools/tests/rules_test.lua`, který nechá robota celou hru 60krát přehrát.
 
 ## Netestované
 
