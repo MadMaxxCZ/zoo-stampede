@@ -131,7 +131,7 @@ local function lobby(map)
 	local yard = part(map, "Yard", Vector3.new(0.3, 130, 130), CFrame.new(Layout.Yard + Vector3.new(0, 0.12, 0))
 		* CFrame.Angles(0, 0, math.pi / 2), rgb(236, 203, 140))
 	yard.Shape = Enum.PartType.Cylinder
-	yard.CanCollide = false
+	-- it stays solid: the ground under it is lower, and the feet would sink into the drawing
 	for x = -half, half, 24 do
 		tree(map, x, Layout.LobbyBack + 8, 8 + x % 3)
 	end

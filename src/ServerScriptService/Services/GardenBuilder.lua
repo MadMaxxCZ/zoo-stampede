@@ -89,7 +89,8 @@ function GardenBuilder.build(parent, n)
 	end
 
 	part(model, Vector3.new(wide + 1, 0.2, deep + 1), home * CFrame.new(0, 0.1, 0), Art.Ink)
-	part(model, Vector3.new(wide, 0.3, deep), home * CFrame.new(0, 0.15, 0), GRASS[n % 2 + 1])
+	local lawn = part(model, Vector3.new(wide, 0.3, deep), home * CFrame.new(0, 0.15, 0), GRASS[n % 2 + 1])
+	lawn.CanCollide = true -- or the feet sink into it, the ground under it is lower
 	for i, step in { { 0, -hd }, { -1, -hd + 4 }, { -2.5, -hd + 7.5 } } do
 		disc(model, 6 - i, 0.34 + i * 0.01, spot(step[1], 0.18, step[2]), DIRT)
 	end

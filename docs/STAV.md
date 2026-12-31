@@ -33,7 +33,9 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 - 31. 12. 2026: vlastní postava v běhu jako papírová figurka, v lobby 3D bez obrysu (Max schválil zkoušku). `ViewportFrame` se v billboardu vykreslí jen, když billboard leží v `PlayerGui`. Netestované: telefon (výkon a paměť), jiné avatary, respawn, pohled z boku (ukazuje se záda).
 - 31. 12. 2026: podél cesty zhruba třetina stromů (Max: je jich moc). V Play zatím neprohlédnuto.
 - 31. 12. 2026: **čtyři cesty** (Max schválil): výhra posune hráče na další, po pláži se opakuje s tvrdšími zdmi (`Rules.advance`). Barvy trávy, cesty, zdí a kopců podle cesty jsou v `Shared/Looks` a maluje si je klient; cesta za čárou je model `Map.Way` (Persistent, kvůli streamování). V Play na počítači prošla výhra v Zoo, karta s `Next: The Town` a prohraný běh ve městě; přístav a pláž jen vzhled.
+- 31. 12. 2026: opraveno zapadání nohou v lobby: nádvoří a trávník zahrádek mají kolizi (byly 0,3 nad zemí, na které se stálo). Nádvoří ověřeno v běžícím Play, zahrádky po novém spuštění zatím ne.
 - 31. 12. 2026: **kulisy cest** (`Controllers/Scenery`, staví klient): Zoo stromy a klece, město domky, přístav kontejnery na molech a loďky, pláž palmy a slunečníky. Stromy podél cesty už nestaví server. V Play na počítači prohlédnuté všechny čtyři z lobby, bez chyb v konzoli. **Neprohlédnuté za běhu a na telefonu** (město má přes 700 dílků).
+- 31. 12. 2026: zahrádky hlubší (24 → 32), kruh o 8 studů dál a o něco užší, v zahrádce až 8 zvířat místo 5 (podle stáda). V Play zatím neprohlédnuto, telefon s 20 zahrádkami neměřen.
 
 ## Netestované
 

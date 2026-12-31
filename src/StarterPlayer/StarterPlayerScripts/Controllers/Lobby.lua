@@ -15,7 +15,7 @@ local Lobby = {}
 
 -- smaller than on a run, or a herd of elephants covers the whole screen from the walking camera
 local SIZE = { Hen = 2.3, Goat = 2.9, Cow = 3.9, Rhino = 4.8, Elephant = 5.6 }
-local OWN, OTHERS, GARDEN = 6, 3, 5 -- animals shown behind me, behind others, in a garden
+local OWN, OTHERS, GARDEN = 6, 3, 8 -- animals shown behind me, behind others, in a garden
 
 local player = Players.LocalPlayer
 local folder
@@ -181,7 +181,7 @@ function Lobby.update(dt, walking)
 			local home = Layout.plot(plot)
 			local function spot()
 				-- the left half and the front: the barn is at the back, the pond on the right
-				return home * Vector3.new(math.random() * 10 - 9, 0, math.random() * 11 - 8)
+				return home * Vector3.new(math.random() * 10 - 9, 0, math.random() * (Layout.PlotDeep - 13) + 4 - Layout.PlotDeep / 2)
 			end
 			local garden = group(gardens, who, level .. saved, function()
 				local whats = {}

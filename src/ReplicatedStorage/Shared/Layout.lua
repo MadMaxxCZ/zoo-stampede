@@ -26,16 +26,16 @@ Layout.LobbyHalf = 130 -- and to each side
 Layout.Signs = { Herd = Vector3.new(-23, 0, 6), Horns = Vector3.new(-31, 0, 6), Money = Vector3.new(-39, 0, 6) }
 -- the gardens stand in a ring around the yard, open towards the road
 Layout.Yard = Vector3.new(0, 0, 108)
-Layout.YardRadius = 108
+Layout.YardRadius = 116 -- to the middle of a garden
 Layout.PlotWide = 26
-Layout.PlotDeep = 24
+Layout.PlotDeep = 32
 
 -- Where garden `n` (1 .. Balance.PlayersPerServer) is, looking at the middle of the yard.
 -- Odd ones go left, even ones right, the first ones are the closest to the start.
 function Layout.plot(n)
 	local side = if n % 2 == 1 then -1 else 1
 	local each = (Balance.PlayersPerServer + 1) // 2
-	local angle = side * math.rad(145 - (n - 1) // 2 * 145 / (each - 0.5))
+	local angle = side * math.rad(138 - (n - 1) // 2 * 138 / (each - 0.5))
 	local at = Layout.Yard + Vector3.new(math.sin(angle), 0, math.cos(angle)) * Layout.YardRadius
 	return CFrame.lookAt(at, Layout.Yard)
 end
