@@ -219,8 +219,8 @@ function MapBuilder.build()
 
 	-- trees and cages along the whole way, the same every time
 	local edge = Layout.laneX(Layout.Lanes) + Layout.LaneWidth / 2
-	for i = 0, math.floor((Balance.Length + 300) / 27) do
-		local z = nearZ - 10 - i * 27
+	for i = 0, math.floor((Balance.Length + 300) / 64) do
+		local z = nearZ - 10 - i * 64
 		for side = -1, 1, 2 do
 			local n = i * 2 + (side + 1) / 2
 			local x = side * (edge + 14 + n * 37 % 23)
@@ -230,7 +230,7 @@ function MapBuilder.build()
 				else
 					tree(map, x, z, 5 + n % 4)
 				end
-				if n % 3 == 0 then
+				if n % 5 == 0 then
 					tree(map, x + side * 24, z - 8, 7 + n % 3)
 				end
 			end
