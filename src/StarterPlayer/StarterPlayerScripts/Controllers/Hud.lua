@@ -91,7 +91,7 @@ function Hud.power(kid, value, left)
 	end
 	powerBoard.Enabled = kid ~= nil
 	powerBoard.StudsOffset = Vector3.new(if left then -6.5 else 6.5, 0, 3)
-	power.Text = Rules.format(value)
+	power.Text = Rules.formatPower(value)
 end
 
 -- "+4" jumping up where it happened; it stays on the screen while the road runs on
@@ -114,7 +114,7 @@ function Hud.pop(at, value, color)
 end
 
 local function herdPower(herdLevel, hornsLevel, stuck)
-	return Rules.format(Rules.power(Rules.startHerd(herdLevel), Rules.strength(hornsLevel, stuck)))
+	return Rules.formatPower(Rules.power(Rules.startHerd(herdLevel), Rules.strength(hornsLevel, stuck)))
 end
 
 local hex = Color3.fromHex

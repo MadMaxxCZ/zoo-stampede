@@ -90,7 +90,7 @@ end
 local function drawHerd()
 	Herd.sync(run.sim.Herd, if run.sim.Special then run.track.Special else nil)
 	local power = powerOf(run)
-	Course.colour(power)
+	Course.colour(power, run.sim.Strength)
 end
 
 -- The level of the next run (the road he picked, or on), and whether it is ridden again
@@ -120,7 +120,7 @@ local function prepare()
 	}
 	Herd.reset()
 	Course.build(track, lane)
-	Course.colour(powerOf(run))
+	Course.colour(powerOf(run), run.sim.Strength)
 end
 
 local function firstWall(track)
@@ -265,8 +265,9 @@ local function broken(index, event)
 		run.sim.Special = true
 		Hud.pop(spotOf(event, Layout.frontZ(event.At)), "GOLDEN!", Color3.fromRGB(255, 201, 40))
 	elseif event.Inside then
+		local before = powerOf(run)
 		Rules.join(run.sim.Herd, event.Inside)
-		Hud.pop(spotOf(event, Layout.frontZ(event.At)), "+" .. Rules.format(event.Inside.Count),
+		Hud.pop(spotOf(event, Layout.frontZ(event.At)), "+" .. Rules.format(Rules.shownGain(before, Rules.joinPower(event.Inside, run.sim.Strength))),
 			Color3.fromRGB(156, 240, 79))
 	end
 	run.ram = nil
@@ -332,6 +333,7 @@ local function running(dt)
 	if event.Gate then
 		local side = if herdX < 1 then 1 else 2 -- who does not steer takes the left one
 		run.choices[index] = side
+		local before = powerOf(run)
 		Rules.join(run.sim.Herd, event.Gate[side])
 		Sfx.play(if event.Gate[side].Times then "Times" else "Gate")
 		Fx.sparks(Vector3.new(laneX + herdX, 4, Layout.frontZ(event.At) - 1), 14)
@@ -339,7 +341,7 @@ local function running(dt)
 		drawHerd()
 		local what = event.Gate[side]
 		Hud.pop(Vector3.new(laneX + herdX, 12, Layout.frontZ(run.percent)),
-			if what.Evolve then "EVOLVE!" elseif what.Times then "x" .. what.Times else "+" .. Rules.format(what.Count),
+			if what.Evolve then "EVOLVE!" elseif what.Times then "x" .. what.Times else "+" .. Rules.format(Rules.shownGain(before, Rules.joinPower(what, run.sim.Strength))),
 			Color3.fromRGB(156, 240, 79))
 	elseif event.Hazard then
 		-- safe is only who is clearly on the other half

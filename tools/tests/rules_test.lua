@@ -244,6 +244,24 @@ for value, text in { [0] = "0", [1] = "1", [7.2] = "8", [999] = "999", [1000] = 
 end
 ok(Rules.format(1500) == "1.5K", "one decimal under ten")
 
+-- a gate or a cage shows the power it adds: what the herd has after it minus what it had
+do
+	local herd = { Hen = 2, Goat = 0, Cow = 1, Rhino = 0, Elephant = 0 }
+	local what = { Animal = "Rhino", Count = 16 }
+	local before = Rules.power(herd, 2.5)
+	Rules.join(herd, what)
+	ok(near(Rules.joinPower(what, 2.5), Rules.power(herd, 2.5) - before), "power a gate adds")
+end
+-- and with decimals it is what the number of the herd will grow by
+for _, case in { { 20.4, 4.8, 5 }, { 20.6, 4.8, 5 }, { 20.1, 4.8, 4 }, { 21, 4, 4 } } do
+	local before, added, shown = table.unpack(case)
+	ok(Rules.shownGain(before, added) == shown, `{before} + {added} shows {Rules.shownGain(before, added)}, not {shown}`)
+end
+-- the power of the herd is rounded down: never a number that looks enough and is not
+for value, text in { [20.4] = "20", [20.999] = "20", [21] = "21", [20.99999999] = "21", [999.7] = "999" } do
+	ok(Rules.formatPower(value) == text, `power {value} = {Rules.formatPower(value)}, not {text}`)
+end
+
 -- Quiet help for who is stuck
 ok(Rules.help(0) == 0 and Rules.help(Balance.Help.After - 1) == 0 and Rules.help(Balance.Help.After) > 0, "help starts late")
 ok(Rules.help(99) == Balance.Help.Max, "help has a ceiling")

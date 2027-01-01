@@ -70,6 +70,13 @@ local function sign(adornee, value, color, studs, up)
 	return text(board, value, color)
 end
 
+-- numbers of gates and cages show the power they add: { label, what }
+local gains = {}
+
+local function gain(label, what)
+	table.insert(gains, { label = label, what = what })
+end
+
 local function gate(model, event, z)
 	for side, what in event.Gate do
 		local x = laneX + (if side == 1 then -1 else 1) * Layout.LaneWidth / 4
@@ -94,7 +101,8 @@ local function gate(model, event, z)
 		elseif what.Times then
 			text(board, "x" .. what.Times, WHITE, 0.8).Position = UDim2.fromScale(0, 0.1)
 		else
-			local number = text(board, "+" .. Rules.format(what.Count), WHITE, 0.62)
+			local number = text(board, "", WHITE, 0.62)
+			gain(number, what)
 			number.Size = UDim2.fromScale(0.5, 0.62)
 			number.Position = UDim2.fromScale(0, 0.2)
 			Art.picture(what.Animal, board, { Position = UDim2.fromScale(0.47, 0.12), Size = UDim2.fromScale(0.53, 0.78) })
@@ -142,8 +150,10 @@ local function cage(model, event, z, track)
 	end
 	local top = part(model, Vector3.new(1, 1, 1), Vector3.new(x, height + 2, z), frame)
 	top.Transparency = 1
-	sign(top, if golden then "SAVE ME!" else "+" .. Rules.format(event.Inside.Count),
-		if golden then GOLD else GREEN, Vector2.new(14, 3.6), 2.5)
+	local above = sign(top, "SAVE ME!", if golden then GOLD else GREEN, Vector2.new(14, 3.6), 2.5)
+	if not golden then
+		gain(above, event.Inside)
+	end
 	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(x, height * 0.6, z + 1), frame)
 	plate.Transparency = 1
 	return sign(plate, "", WHITE, Vector2.new(13, 6))
@@ -342,6 +352,7 @@ local function destroy(thing)
 end
 
 function Course.clear()
+	table.clear(gains)
 	for _, thing in things do
 		destroy(thing)
 	end
@@ -460,8 +471,11 @@ function Course.build(track, lane)
 	end
 end
 
--- Green numbers are within reach of this power
-function Course.colour(power)
+-- Green numbers are within reach of this power; gates and cages are counted with this strength
+function Course.colour(power, strength)
+	for _, one in gains do
+		one.label.Text = "+" .. Rules.format(Rules.shownGain(power, Rules.joinPower(one.what, strength)))
+	end
 	for _, thing in things do
 		for _, one in thing.halves or { thing } do
 			if one.number then

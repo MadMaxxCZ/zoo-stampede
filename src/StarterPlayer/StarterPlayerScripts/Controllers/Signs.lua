@@ -24,7 +24,7 @@ local function times(value)
 end
 
 local function herdPower(herdLevel, hornsLevel, stuck)
-	return Rules.format(Rules.power(Rules.startHerd(herdLevel), Rules.strength(hornsLevel, stuck)))
+	return Rules.formatPower(Rules.power(Rules.startHerd(herdLevel), Rules.strength(hornsLevel, stuck)))
 end
 
 local UPGRADES = {

@@ -66,6 +66,16 @@ function Rules.join(herd, what)
 	end
 end
 
+-- The power { Animal, Count } adds to a herd: what its gate or cage shows
+function Rules.joinPower(what, strength)
+	return what.Count * Balance.Power[what.Animal] * strength
+end
+
+-- By how much the shown (rounded down) power grows, so that the numbers on the screen add up
+function Rules.shownGain(before, added)
+	return math.floor(before + added + 1e-6) - math.floor(before + 1e-6)
+end
+
 -- Monkey magic: everybody one kind up, strongest first so that nobody moves twice
 function Rules.evolve(herd)
 	local order = Balance.Order
@@ -615,6 +625,12 @@ function Rules.format(number)
 	local short = value / 1000 ^ (unit - 1)
 	local text = if short < 9.95 then string.format("%.1f", short) else string.format("%.0f", short)
 	return (text:gsub("%.0$", "")) .. units[unit]
+end
+
+-- The power of the herd: rounded down (walls round up), so that a herd that shows the number
+-- of a wall gets through it
+function Rules.formatPower(number)
+	return Rules.format(math.floor(number + 1e-6))
 end
 
 return Rules
