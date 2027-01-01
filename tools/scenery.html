@@ -440,6 +440,7 @@ const gorilla = () => sprite(() => {
   oval(256, 160, 120, 112, f, 9); oval(256, 196, 88, 76, skin, 7);
   cross(256, 156, 42, 28); oval(242, 204, 8, 6, INK, 0); oval(270, 204, 8, 6, INK, 0); grin(256, 226, 48);
 });
+const claw = (x, y, k) => paint(() => { c.moveTo(x + 4 * k, y - 11 * k); c.quadraticCurveTo(x - 22 * k, y - 10 * k, x - 24 * k, y + 13 * k); c.quadraticCurveTo(x - 10 * k, y + 4 * k, x + 6 * k, y + 8 * k); c.closePath(); }, "#fff4d2", y - 11 * k, y + 13 * k, 5);
 const trexBoss = () => sprite(() => {
   const g = "#54ac3a", dark = "#3d8a2c", belly = "#f8e7a8";
   // plates down the back
@@ -447,16 +448,17 @@ const trexBoss = () => sprite(() => {
     c.save(); c.translate(x, y); c.rotate(t); poly([[-26, 12], [0, -36], [26, 12]], "#ff9a3c", 8); c.restore();
   }
   paint(() => { c.moveTo(290, 268); c.bezierCurveTo(380, 316, 438, 300, 504, 212); c.bezierCurveTo(510, 340, 430, 440, 300, 428); c.closePath(); }, g, 212, 440, 9); // tail
-  rect(190, 390, 84, 90, 30, dark, 9); rect(160, 448, 112, 38, 18, dark, 8); // far leg
+  rect(190, 390, 84, 90, 30, dark, 9); claw(170, 470, 0.9); rect(164, 448, 108, 38, 19, dark, 8); // far leg
   oval(262, 338, 112, 108, g, 9);
   oval(220, 354, 60, 82, belly, 0);
   for (const y of [330, 362, 394]) line(178, y, 262, y, "#e3cd86", 8);
   oval(330, 388, 66, 74, g, 9, -0.3); // near leg
   rect(300, 420, 62, 54, 20, g, 0); line(300, 430, 300, 462, INK, 9);
-  rect(262, 446, 124, 40, 19, g, 9); for (const x of [270, 304, 338]) poly([[x, 488], [x + 12, 462], [x + 24, 488]], "#fff4d2", 5);
+  claw(276, 462, 1); claw(282, 478, 0.8); rect(270, 444, 118, 42, 21, g, 9);
+  for (const x of [296, 318]) stroke(dark, 7, () => { c.moveTo(x, 482); c.quadraticCurveTo(x - 4, 466, x + 8, 458); }); // toes
   // tiny arm
   stroke(g, 30, () => { c.moveTo(212, 306); c.quadraticCurveTo(170, 340, 132, 330); }, 8);
-  for (const dy of [-14, 10]) line(132, 330, 108, 330 + dy, "#fff4d2", 10, 5);
+  claw(122, 320, 0.75); claw(124, 338, 0.75); oval(134, 330, 19, 18, g, 8);
   // head
   paint(() => {
     c.moveTo(56, 140); c.bezierCurveTo(70, 56, 190, 34, 268, 56); c.bezierCurveTo(362, 86, 368, 200, 322, 248);
