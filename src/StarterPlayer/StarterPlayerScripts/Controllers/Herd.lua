@@ -21,6 +21,9 @@ local running = {} -- animals of the herd that follow it
 local flying = {} -- ramming right now
 local sitting = {} -- done, stars over the head
 local front = Vector3.new(0, 0, 0)
+local big = 1 -- after the magic cake the drawings are bigger
+local leap = 0 -- seconds left of a jump over a crater
+local LEAP = 0.9
 
 -- A fresh drawing of an animal, also for the ones standing in cages and on the island
 function Herd.model(kind, golden, size, toward)
@@ -58,6 +61,8 @@ local function arrange()
 	-- big animals need more room, or the herd is one lump
 	local spread = math.min(1, (0.34 + count / 60) * math.max(1, wide / 4))
 	for i, a in running do
+		a.part.Art.Size = UDim2.fromScale(Art.Size[a.kind] * big, Art.Size[a.kind] * big)
+		a.size = Art.Size[a.kind] * big
 		local r = math.sqrt((i - 0.4) / count)
 		local angle = i * 2.4
 		a.x = math.cos(angle) * r * 9 * spread
@@ -164,6 +169,17 @@ function Herd.caught(lost, at, laneX, tint)
 	end
 end
 
+-- Everybody grows (the magic cake) or goes back to normal
+function Herd.grow(factor)
+	big = factor
+	arrange()
+end
+
+-- Everybody hops high over something
+function Herd.jump()
+	leap = LEAP
+end
+
 -- Everybody is put around one spot at once
 function Herd.gather(at, spread)
 	for _, a in running do
@@ -179,6 +195,7 @@ function Herd.walkTo(at, spread)
 end
 
 function Herd.reset()
+	big, leap = 1, 0
 	for _, list in { running, flying, sitting } do
 		for _, a in list do
 			a.part:Destroy()
@@ -220,6 +237,8 @@ function Herd.update(dt, now, at, moving, away)
 	table.clear(parts)
 	table.clear(frames)
 	local follow = math.min(1, dt * 9)
+	leap = math.max(0, leap - dt)
+	local lifted = math.sin((1 - leap / LEAP) * math.pi) * (if leap > 0 then 9 else 0)
 	-- hop is in studs, turn in degrees; both move only the drawing, the shadow stays down
 	local function place(a, y, hop, turn, step, squash, away)
 		walk(a.kind, a.picture, step, squash or 0, away)
@@ -235,7 +254,7 @@ function Herd.update(dt, now, at, moving, away)
 		a.pos += step * (if a.goal then math.min(1, dt * 2.2) else follow)
 		local wave = math.sin(now * 9 + a.phase)
 		local up = math.abs(wave)
-		place(a, Herd.ground(a.kind), up * a.size * (if moving then 0.11 else 0.02), wave * (if moving then 3 else 1),
+		place(a, Herd.ground(a.kind) * big, up * a.size * (if moving then 0.11 else 0.02) + lifted, wave * (if moving then 3 else 1),
 			moving and wave > 0, if moving then (1 - up) * 0.06 else wave * 0.012,
 			away or (a.goal ~= nil and step.Magnitude > 1))
 	end

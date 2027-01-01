@@ -55,12 +55,33 @@ end
 
 -- A gate or an opened cage: { Animal, Count } joins, { Times } multiplies all
 function Rules.join(herd, what)
-	if what.Times then
+	if what.Evolve then
+		Rules.evolve(herd)
+	elseif what.Times then
 		for _, animal in Balance.Order do
 			herd[animal] *= what.Times
 		end
 	else
 		herd[what.Animal] += what.Count
+	end
+end
+
+-- Monkey magic: everybody one kind up, strongest first so that nobody moves twice
+function Rules.evolve(herd)
+	local order = Balance.Order
+	herd[order[#order]] = math.floor(herd[order[#order]] * Balance.Evolve.Elephants)
+	for i = #order - 1, 1, -1 do
+		herd[order[i + 1]] += herd[order[i]]
+		herd[order[i]] = 0
+	end
+end
+
+-- The crane: a part more of every kind that is there
+function Rules.reinforce(herd)
+	for _, animal in Balance.Order do
+		if herd[animal] >= 1 then
+			herd[animal] += math.max(1, math.floor(herd[animal] * Balance.Crane.Share))
+		end
 	end
 end
 
@@ -107,6 +128,21 @@ function Rules.begin(upgrades, stuck)
 	}
 end
 
+-- The magic cake: stronger until the next wall or cage is done with; two cakes are one
+function Rules.feed(run)
+	if not run.Fed then
+		run.Fed = true
+		run.Strength *= Balance.Cake.Strength
+	end
+end
+
+function Rules.digest(run)
+	if run.Fed then
+		run.Fed = false
+		run.Strength /= Balance.Cake.Strength
+	end
+end
+
 -- Up to `most` animals of one kind hit a wall that has `hard` left: the weakest first, the
 -- special one only when nobody else is left. Animals of a kind go together, because a late
 -- herd is too big to be counted one by one. Returns the kind, how many and what is left,
@@ -140,9 +176,9 @@ function Rules.decode(track, sent)
 	local choices = {}
 	for i, event in track.Events do
 		local value = if type(sent) == "table" then sent[i] else nil
-		if event.Gate then
+		if event.Gate or event.Split then
 			choices[i] = if value == 2 then 2 else 1
-		elseif event.Cage or event.Hazard then
+		elseif event.Cage or event.Hazard or event.Crane or event.Cake then
 			choices[i] = value == 1
 		end
 	end
@@ -192,7 +228,7 @@ function Rules.trackFor(level)
 	local times = lastWall(beach) * stars.Wall ^ further / lastWall(base)
 	local counts = times ^ stars.Gate
 	local function grown(what)
-		return if what.Times then what else { Animal = what.Animal, Count = nice(what.Count * counts) }
+		return if what.Times or what.Evolve then what else { Animal = what.Animal, Count = nice(what.Count * counts) }
 	end
 	track.WallScale = base.WallScale * times * stars.Ease[number]
 	track.Pay = math.round(beach.Pay * stars.Pay ^ further)
@@ -294,9 +330,31 @@ end
 
 -- One run -------------------------------------------------------------------------
 
--- What a wall, or a cage, starts with
-function Rules.hardness(track, event)
-	return if event.Wall then event.Wall * track.WallScale else event.Cage
+-- Which road can be chosen. `frontier` = the level he has reached; returns the level of road
+-- `number` he may ride again (its highest discovered star), nil = not discovered
+function Rules.road(frontier, number)
+	local roads = #Balance.Tracks
+	if type(number) ~= "number" or number % 1 ~= 0 or number < 1 or number > roads then
+		return nil
+	end
+	local reached, star = Rules.split(frontier)
+	if number > reached then
+		star -= 1
+	end
+	return if star >= 1 then (star - 1) * roads + number else nil
+end
+
+-- The level of the next run: the picked road, or on where he has got to
+function Rules.chosen(frontier, road)
+	return Rules.road(frontier, road) or frontier
+end
+
+-- What a wall, or a cage, starts with; `side` = the half of a split wall
+function Rules.hardness(track, event, side)
+	if not event.Wall then
+		return event.Cage
+	end
+	return event.Wall * track.WallScale * (if event.Split and side then event.Split[side] else 1)
 end
 
 -- How far a run got that ended at `event` with `left` of `hard`
@@ -308,13 +366,14 @@ function Rules.percentAt(event, left, hard)
 end
 
 -- upgrades = { Herd, Horns, Money } levels. choices[i] belongs to track.Events[i]:
--- a gate 1 (left) or 2 (right), a cage true (ram it) or false (run past), a danger true (it
--- caught the herd).
--- Returns { Win, Percent, Left, Hard, Special, Seconds }: how far, what was left of the wall
--- that stopped him, whether the special animal is still in the herd, how long it took.
+-- a gate or a split wall 1 (left) or 2 (right), a cage true (ram it) or false (run past), a
+-- danger true (it caught the herd), a crane or a cake true (the herd got it).
+-- Returns { Win, Percent, Left, Hard, Special, Seconds, Treasures }: how far, what was left of
+-- the wall that stopped him, whether the special animal is still in the herd, how long it took,
+-- how many sand castles fell.
 function Rules.play(track, upgrades, choices, stuck)
 	local run = Rules.begin(upgrades, stuck)
-	local seconds, at = 0, 0
+	local seconds, at, treasures = 0, 0, 0
 
 	local function ram(hard)
 		local rams, before = 0, Rules.count(run.Herd)
@@ -331,7 +390,8 @@ function Rules.play(track, upgrades, choices, stuck)
 	end
 	local function lost(event, left, hard)
 		local percent = Rules.percentAt(event, left, hard)
-		return { Win = false, Percent = percent, Left = left, Hard = hard, Special = run.Special, Seconds = seconds }
+		return { Win = false, Percent = percent, Left = left, Hard = hard, Special = run.Special, Seconds = seconds,
+			Treasures = treasures }
 	end
 
 	for i, event in track.Events do
@@ -344,29 +404,42 @@ function Rules.play(track, upgrades, choices, stuck)
 			if choice == true then
 				Rules.catch(run.Herd)
 			end
+		elseif event.Crane then
+			if choice == true then
+				Rules.reinforce(run.Herd)
+			end
+		elseif event.Cake then
+			if choice == true then
+				Rules.feed(run)
+			end
 		elseif event.Wall or choice == true then
-			local hard = Rules.hardness(track, event)
+			local hard = Rules.hardness(track, event, if choice == 2 then 2 else 1)
 			local left = ram(hard)
+			Rules.digest(run)
 			if left > 1e-9 then
 				return lost(event, left, hard)
 			end
-			if event.Special then
+			if event.Treasure then
+				treasures += 1
+			elseif event.Special then
 				run.Special = true
 			elseif event.Inside then
 				Rules.join(run.Herd, event.Inside)
 			end
 		end
 	end
-	return { Win = true, Percent = 100, Left = 0, Hard = 0, Special = run.Special, Seconds = seconds }
+	return { Win = true, Percent = 100, Left = 0, Hard = 0, Special = run.Special, Seconds = seconds, Treasures = treasures }
 end
 
 -- Money ---------------------------------------------------------------------------
 
-function Rules.pay(track, percent, moneyLevel, win, bonus)
+function Rules.pay(track, percent, moneyLevel, win, bonus, treasures)
 	local pay = Balance.Pay
 	local share = pay.Base + pay.Far * (percent / 100) ^ pay.Curve
 	local times = Rules.effect("Money", moneyLevel) * (1 + (bonus or 0)) * (if win then pay.Win else 1)
-	return math.round(track.Pay * share * times)
+	local found = (treasures or 0)
+		* math.round(track.Pay * Balance.Treasure.Pay * Rules.effect("Money", moneyLevel) * (1 + (bonus or 0)))
+	return math.round(track.Pay * share * times) + found
 end
 
 -- The "+$" that jumps when the wall track.Events[index] gives way: what the way since the
@@ -385,8 +458,8 @@ end
 
 -- What the money of a run is for: a list of { Kind, Amount, Walls } that adds up to Rules.pay.
 -- Kinds: "Walls" (the way up to the last wall smashed) or "Try" (no wall yet), "Distance"
--- (the rest of the way), "Money" (the sign), "Garden", "Win". Empty rows are left out.
-function Rules.receipt(track, percent, moneyLevel, win, bonus)
+-- (the rest of the way), "Money" (the sign), "Garden", "Win", "Treasure". Empty rows are left out.
+function Rules.receipt(track, percent, moneyLevel, win, bonus, treasures)
 	local walls, last = 0, 0
 	for _, event in track.Events do
 		if event.Wall and (win or event.At < percent) then
@@ -404,6 +477,8 @@ function Rules.receipt(track, percent, moneyLevel, win, bonus)
 		{ Kind = "Garden", Amount = Rules.pay(track, percent, moneyLevel, false, bonus) - signed },
 		{ Kind = "Win", Amount = Rules.pay(track, percent, moneyLevel, win, bonus)
 			- Rules.pay(track, percent, moneyLevel, false, bonus) },
+		{ Kind = "Treasure", Amount = Rules.pay(track, percent, moneyLevel, win, bonus, treasures)
+			- Rules.pay(track, percent, moneyLevel, win, bonus) },
 	} do
 		if row.Amount > 0 then
 			table.insert(rows, row)

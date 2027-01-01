@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Art = require(ReplicatedStorage.Shared.Art)
+local Balance = require(ReplicatedStorage.Shared.Balance)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Herd = require(script.Parent.Herd)
 
@@ -28,6 +29,9 @@ local scales = {}
 local won = false -- the button says NEXT after a win
 local again = false -- it says RUN AGAIN after a run
 local shownCard = 0
+local pick -- (road) asks for a road, 0 = on
+local roadsPanel, roadButtons, cardChoice
+local frontier, picked, lastRoad = 1, 0, 0
 
 local function make(class, props, parent)
 	local instance = Instance.new(class)
@@ -119,6 +123,7 @@ local PAINT = {
 	Green = { hex("#8CF25A"), hex("#3DC93A"), hex("#1E8A2A") },
 	Window = { hex("#63D7FF"), hex("#2D7BF5"), hex("#2142B8") },
 	Win = { hex("#FFF07A"), hex("#FFB21C"), hex("#F06A00") },
+	Locked = { hex("#B8C0D0"), hex("#8A93A6"), hex("#5C6478") },
 }
 
 local function colours(name)
@@ -178,7 +183,7 @@ local function rowName(row)
 		return if row.Walls == 1 then "1 wall smashed" else `{row.Walls} walls smashed`
 	end
 	return ({ Try = "Trying", Distance = "Extra distance", Money = "MONEY sign", Garden = "Your garden",
-		Win = "WIN x2" })[row.Kind]
+		Win = "WIN x2", Treasure = "Sand castle treasure" })[row.Kind]
 end
 
 -- the lines under the sum; returns how high they are
@@ -194,9 +199,30 @@ local function receipt(rows)
 	return #rows * ROW
 end
 
--- info = { title, pay, rows, say, win } of the run that just ended, nil before the first one
+local function closeRoads()
+	roadsPanel.Visible = false
+end
+
+local function drawRoads()
+	local reached = (Rules.split(frontier))
+	for number, button in roadButtons do
+		local level = Rules.road(frontier, number)
+		local chosen = if picked == 0 then number == reached else number == picked
+		button.Paint.Color = colours(if not level then "Locked" elseif chosen then "Win" else "Window")
+		button.Caption.Text = if level then Rules.trackName(level) else "🔒 ? ? ?"
+	end
+end
+
+-- which roads he knows and which one is next
+function Hud.roads(level, road)
+	frontier, picked = level, road
+	drawRoads()
+end
+
+-- info = { title, pay, rows, say, win, replay, road } of the run that just ended, nil before
+-- the first one
 function Hud.showMenu(info)
-	won = info ~= nil and info.win == true
+	won = info ~= nil and info.win == true and not info.replay
 	again = info ~= nil
 	shownCard += 1
 	menu.Visible = info ~= nil
@@ -207,10 +233,15 @@ function Hud.showMenu(info)
 		say.Text = info.say or ""
 		local high = receipt(info.rows)
 		say.Position = UDim2.fromOffset(14, 114 + high)
-		menu.Size = UDim2.fromOffset(420, 120 + high + (if info.say then 32 else 0))
+		local choose = info.win == true
+		local words = if info.say then 32 else 0
+		cardChoice.Visible = choose
+		cardChoice.Position = UDim2.fromOffset(14, 118 + high + words)
+		lastRoad = info.road or 0
+		menu.Size = UDim2.fromOffset(420, 120 + high + words + (if choose then 62 else 0))
 		-- the card goes away by itself, the button stays
 		local this = shownCard
-		task.delay(7, function()
+		task.delay(if choose then 12 else 7, function()
 			if this == shownCard then
 				menu.Visible = false
 			end
@@ -223,6 +254,7 @@ end
 
 function Hud.hideMenu()
 	shownCard += 1
+	closeRoads()
 	menu.Visible = false
 	bottom.Visible = false
 	menuKeys.Enabled = false
@@ -275,9 +307,16 @@ local function buildMenu(onRun, onBuy)
 	round(pill, 14)
 	powerLine = label({ Position = UDim2.fromOffset(8, 2), Size = UDim2.new(1, -16, 1, -4) }, pill)
 
-	runButton = card("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(220, 70),
-		Size = UDim2.fromOffset(330, 60) }, bottom, "Green", 20)
-	rays(runButton, 165, 30, 420, 0.7)
+	runButton = card("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(170, 70),
+		Size = UDim2.fromOffset(290, 60) }, bottom, "Green", 20)
+	rays(runButton, 145, 30, 420, 0.7)
+	local roads = card("TextButton", { Name = "RoadsButton", AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(386, 70), Size = UDim2.fromOffset(108, 60) }, bottom, "Window", 20)
+	label({ Position = UDim2.fromOffset(8, 10), Size = UDim2.new(1, -16, 1, -20), Text = "ROADS" }, roads, 2.5)
+	roads.Activated:Connect(function()
+		menu.Visible = false
+		roadsPanel.Visible = not roadsPanel.Visible
+	end)
 	runLabel = label({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 1, -10) }, runButton, 3.5)
 	runButton.Activated:Connect(onRun)
 	-- the one thing to press breathes a little
@@ -296,8 +335,53 @@ local function buildMenu(onRun, onBuy)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(buttonText)
 end
 
--- onRun() and onBuy(kind) are what the start screen does
-function Hud.init(onRun, onBuy)
+local function button(props, parent, colour, caption, activated)
+	local one = card("TextButton", props, parent, colour, 14)
+	local written = label({ Name = "Caption", Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 1, -12),
+		Text = caption }, one, 2.5)
+	one.Activated:Connect(activated)
+	return one, written
+end
+
+local function choose(road)
+	menu.Visible = false
+	closeRoads()
+	pick(road)
+end
+
+-- The list of the roads, and after a win the two ways on in the card
+local function buildRoads()
+	cardChoice = make("Frame", { Size = UDim2.new(1, -28, 0, 48), BackgroundTransparency = 1, Visible = false }, menu)
+	button({ Size = UDim2.new(0.5, -6, 1, 0) }, cardChoice, "Green", "NEXT ROAD ▶", function()
+		choose(0)
+	end)
+	button({ Position = UDim2.new(0.5, 6, 0, 0), Size = UDim2.new(0.5, -6, 1, 0) }, cardChoice, "Window", "PLAY AGAIN",
+		function()
+			choose(lastRoad)
+		end)
+
+	local rows = math.ceil(#Balance.Tracks / 2)
+	roadsPanel = card("Frame", { Name = "Roads", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.fromOffset(440, 70 + rows * 52), Visible = false, ZIndex = 5 }, gui, "Window", 24)
+	scaled(roadsPanel)
+	label({ Position = UDim2.fromOffset(60, 8), Size = UDim2.new(1, -120, 0, 44), Text = "CHOOSE A ROAD" }, roadsPanel, 3.5)
+	button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(44, 40) },
+		roadsPanel, "Win", "X", closeRoads)
+	roadButtons = {}
+	for number in Balance.Tracks do
+		local column, row = (number - 1) % 2, (number - 1) // 2
+		roadButtons[number] = button({ Position = UDim2.fromOffset(16 + column * 208, 62 + row * 52),
+			Size = UDim2.fromOffset(200, 46) }, roadsPanel, "Window", "", function()
+			if Rules.road(frontier, number) then
+				choose(number)
+			end
+		end)
+	end
+end
+
+-- onRun(), onBuy(kind) and onPick(road) are what the start screen does
+function Hud.init(onRun, onBuy, onPick)
+	pick = onPick
 	gui = make("ScreenGui", { Name = "Hud", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player.PlayerGui)
 	money = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.new(0, 220, 0, 40),
 		TextColor3 = SUN, TextXAlignment = Enum.TextXAlignment.Right, Text = "$0" }, gui)
@@ -327,6 +411,7 @@ function Hud.init(onRun, onBuy)
 	power = label({ Size = UDim2.fromScale(1, 1) }, powerBoard, 3)
 
 	buildMenu(onRun, onBuy)
+	buildRoads()
 end
 
 return Hud

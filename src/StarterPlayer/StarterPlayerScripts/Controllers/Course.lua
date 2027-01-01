@@ -74,7 +74,8 @@ local function gate(model, event, z)
 	for side, what in event.Gate do
 		local x = laneX + (if side == 1 then -1 else 1) * Layout.LaneWidth / 4
 		local wide = Layout.LaneWidth / 2 - 1
-		local color = if what.Times then Color3.fromRGB(255, 138, 0) else Color3.fromRGB(31, 111, 224)
+		local color = if what.Evolve then Color3.fromRGB(122, 79, 208)
+			elseif what.Times then Color3.fromRGB(255, 138, 0) else Color3.fromRGB(31, 111, 224)
 		local panel = part(model, Vector3.new(wide, 13, 0.2), Vector3.new(x, 6.9, z), color)
 		panel.Transparency = 0.45
 		for _, edge in { -1, 1 } do
@@ -87,7 +88,10 @@ local function gate(model, event, z)
 		board.LightInfluence = 0
 		board.MaxDistance = 400
 		board.Parent = panel
-		if what.Times then
+		if what.Evolve then
+			text(board, "EVOLVE", WHITE, 0.34).Position = UDim2.fromScale(0, 0.06)
+			Art.picture("MonkeyGold", board, { Position = UDim2.fromScale(0.15, 0.4), Size = UDim2.fromScale(0.7, 0.58) })
+		elseif what.Times then
 			text(board, "x" .. what.Times, WHITE, 0.8).Position = UDim2.fromScale(0, 0.1)
 		else
 			local number = text(board, "+" .. Rules.format(what.Count), WHITE, 0.62)
@@ -98,7 +102,24 @@ local function gate(model, event, z)
 	end
 end
 
+-- A cage with a treasure is a sand castle: break it for money
+local function castle(model, event, z)
+	local x = laneX + event.Side * Layout.LaneWidth / 4
+	local body = Art.standing("Castle", 13)
+	body.Position += Vector3.new(x, 0, z - 2)
+	body.Parent = model
+	local top = part(model, Vector3.new(1, 1, 1), Vector3.new(x, 15, z), GOLD)
+	top.Transparency = 1
+	sign(top, "TREASURE!", GOLD, Vector2.new(14, 3.6))
+	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(x, 6, z + 1), GOLD)
+	plate.Transparency = 1
+	return sign(plate, "", WHITE, Vector2.new(13, 6))
+end
+
 local function cage(model, event, z, track)
+	if event.Treasure then
+		return castle(model, event, z)
+	end
 	local x = laneX + event.Side * Layout.LaneWidth / 4
 	local golden = event.Special == true
 	local frame = if golden then GOLD else Color3.fromRGB(197, 206, 222)
@@ -136,11 +157,11 @@ end
 
 -- A wall of boards with dark gaps between them and two rails across, as in the trial. Every
 -- piece is called "Chunk" and can be knocked out while the herd rams it.
-local function wall(model, event, z)
+local function wall(model, z, middle, wide, columns)
 	local height = 11
-	local columns, rows = 9, 3
-	local width = Layout.LaneWidth / columns
-	local left = laneX - Layout.LaneWidth / 2
+	local rows = 3
+	local width = wide / columns
+	local left = middle - wide / 2
 	for i = 1, columns do
 		local tall = height * (0.94 + (i % 3) * 0.04)
 		local x = left + width * (i - 0.5)
@@ -157,15 +178,15 @@ local function wall(model, event, z)
 	end
 	for _, share in { 0.3, 0.72 } do
 		for i = 1, 4 do
-			local long = Layout.LaneWidth / 4
+			local long = wide / 4
 			part(model, Vector3.new(long - 0.2, height * 0.1, 0.5), Vector3.new(left + long * (i - 0.5), height * share, z + 0.05),
 				shade(wood, 1.2)).Name = "Chunk"
 		end
 	end
-	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(laneX, height * 0.58, z + 1), GOLD)
+	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(middle, height * 0.58, z + 1), GOLD)
 	plate.Transparency = 1
 	plate.Name = "Plate"
-	return sign(plate, "", WHITE, Vector2.new(20, 8.5))
+	return sign(plate, "", WHITE, Vector2.new(math.min(20, wide * 0.8), 8.5))
 end
 
 local BOSS_SIZE = 24 -- the running camera sees up to about 25 studs high
@@ -203,16 +224,61 @@ local function flyAway(body)
 	task.delay(1.15, body.Destroy, body)
 end
 
+-- one half of the road marked from afar
+local function mat(model, side, z, long, color)
+	local x = laneX + side * Layout.LaneWidth / 4
+	local flat = part(model, Vector3.new(Layout.LaneWidth / 2 - 1, 0.1, long), Vector3.new(x, 0.6, z), color)
+	flat.Transparency = 0.55
+	return x
+end
+
+local function overhead(model, x, height, z, words, color)
+	local post = part(model, Vector3.new(1, 1, 1), Vector3.new(x, height, z), color)
+	post.Transparency = 1
+	sign(post, words, color, Vector2.new(13, 3.6))
+end
+
+-- The crater on one half, and on the other the ramp that flies over it
+local function crater(model, event, z)
+	local x = mat(model, event.Side, z + 10, 34, RED)
+	for _, ring in { { 15, Color3.fromRGB(150, 156, 172) }, { 11, Color3.fromRGB(58, 64, 82) } } do
+		local disc = part(model, Vector3.new(0.3, ring[1], ring[1]), Vector3.new(x, 0.7 + (15 - ring[1]) * 0.03, z), ring[2])
+		disc.Shape = Enum.PartType.Cylinder
+		disc.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+	end
+	overhead(model, x, 10, z, "! CRATER !", RED)
+	local other = laneX - event.Side * Layout.LaneWidth / 4
+	local ramp = Instance.new("WedgePart")
+	ramp.Anchored, ramp.CanCollide, ramp.CanTouch, ramp.CanQuery, ramp.CastShadow = true, false, false, false, false
+	ramp.Size = Vector3.new(12, 3.5, 12)
+	ramp.CFrame = CFrame.new(other, 2.3, z + 8) * CFrame.Angles(0, math.pi, 0)
+	ramp.Color = Color3.fromRGB(255, 201, 40)
+	ramp.Material = Enum.Material.SmoothPlastic
+	ramp.Parent = model
+	overhead(model, other, 10, z + 8, "JUMP! ▲", GREEN)
+end
+
+-- The crane with its crate, and the magic cake
+local function gift(model, event, z)
+	local cake = event.Cake == true
+	local x = mat(model, event.Side, z + 8, 30, if cake then Color3.fromRGB(255, 130, 200) else GOLD)
+	local body = Art.standing(if cake then "Cupcake" else "Crane", if cake then 10 else 17)
+	body.Position += Vector3.new(x, 0, z - 1)
+	body.Parent = model
+	overhead(model, x, if cake then 13 else 20, z, if cake then "MAGIC CAKE!" else "CRANE!", GOLD)
+	return body
+end
+
 -- A mummy or a T-Rex on one half of the road: the half is marked from the start
 local function hazard(model, event, z)
-	local x = laneX + event.Side * Layout.LaneWidth / 4
-	local mat = part(model, Vector3.new(Layout.LaneWidth / 2 - 1, 0.1, 34), Vector3.new(x, 0.6, z + 10), RED)
-	mat.Transparency = 0.55
+	if event.Hazard == "Crater" then
+		crater(model, event, z)
+		return nil
+	end
+	local x = mat(model, event.Side, z + 10, 34, RED)
 	-- the sign hangs above whatever jumps in, so the word is not hidden behind it
 	local height = if event.Hazard == "TRex" then 20 else 11
-	local post = part(model, Vector3.new(1, 1, 1), Vector3.new(x, height, z), RED)
-	post.Transparency = 1
-	sign(post, if event.Hazard == "TRex" then "! T-REX !" else "! MUMMY !", RED, Vector2.new(13, 3.6))
+	overhead(model, x, height, z, if event.Hazard == "TRex" then "! T-REX !" else "! MUMMY !", RED)
 	if event.Hazard == "Mummy" then
 		local body = Art.standing("Mummy", 11)
 		body.Position += Vector3.new(x, 0, z)
@@ -243,22 +309,41 @@ function Course.leap(index)
 	Sfx.play("Elephant", 0.6)
 end
 
--- The herd has reached it: `caught` = it got some of them
+-- The half of a split wall the herd has taken on: its number counts from now on
+function Course.choose(index, side)
+	local thing = things[index]
+	if thing and thing.halves then
+		local half = thing.halves[side]
+		thing.number, thing.hard, thing.whole, thing.model = half.number, half.hard, half.hard, half.model
+		thing.halves = nil
+	end
+end
+
+-- The herd has reached it: `caught` = it got some of them, or got the gift
 function Course.passed(index, caught)
 	local thing = things[index]
 	if not thing then
 		return
 	end
-	if caught and thing.body then
+	if caught and thing.body and thing.event.Hazard then
 		flinch(thing.body)
 		Fx.dust(Vector3.new(thing.body.Position.X, 2, thing.z + 2), true)
+	end
+	if caught and thing.event.Cake and thing.body then
+		thing.body:Destroy() -- eaten up
 	end
 	task.delay(0.7, Course.remove, index)
 end
 
+-- a split wall is two halves in one model
+local function destroy(thing)
+	local model = thing.all or thing.model
+	model:Destroy()
+end
+
 function Course.clear()
 	for _, thing in things do
-		thing.model:Destroy()
+		destroy(thing)
 	end
 	table.clear(things)
 end
@@ -296,6 +381,31 @@ local function paint(look)
 	end
 end
 
+-- a turning swirl on the half it drags to; it never counts as an event, only as steering
+local function whirlpool(i, whirl)
+	local model = Instance.new("Model")
+	model.Name = "Whirl" .. i
+	local x = laneX + whirl.Side * Layout.LaneWidth / 4
+	local water = part(model, Vector3.new(14, 0.1, 14), Vector3.new(x, 0.65, Layout.frontZ(whirl.At - 3)),
+		Color3.fromRGB(40, 140, 220))
+	water.Transparency = 0.999 -- only carries the swirl
+	local pool = part(model, Vector3.new(0.1, 16, 16), water.Position - Vector3.new(0, 0.06, 0), Color3.fromRGB(40, 140, 220))
+	pool.Shape = Enum.PartType.Cylinder
+	pool.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+	pool.Transparency = 0.35
+	local surface = Instance.new("SurfaceGui")
+	surface.Face = Enum.NormalId.Top
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = 6 -- text is 100 px at most: this way the swirl fills the pool
+	surface.LightInfluence = 0
+	surface.Parent = water
+	text(surface, "🌀", WHITE)
+	model.Parent = folder
+	TweenService:Create(water, TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1),
+		{ Orientation = Vector3.new(0, 360 * whirl.Side, 0) }):Play()
+	things["whirl" .. i] = { model = model }
+end
+
 function Course.build(track, lane)
 	Course.clear()
 	local look = Looks[track.Id]
@@ -314,6 +424,22 @@ function Course.build(track, lane)
 		elseif event.Hazard then
 			thing.event, thing.z = event, z
 			thing.body = hazard(model, event, z)
+		elseif event.Crane or event.Cake then
+			thing.event, thing.z = event, z
+			thing.body = gift(model, event, z)
+		elseif event.Split then
+			thing.halves = {}
+			thing.all = model
+			for side = 1, 2 do
+				local half = Instance.new("Model")
+				half.Name = "Half" .. side
+				half.Parent = model
+				local middle = laneX + (if side == 1 then -1 else 1) * Layout.LaneWidth / 4
+				local number = wall(half, z, middle, Layout.LaneWidth / 2 - 0.6, 5)
+				local hard = Rules.hardness(track, event, side)
+				number.Text = Rules.format(hard)
+				thing.halves[side] = { model = half, number = number, hard = hard }
+			end
 		else
 			thing.hard = Rules.hardness(track, event)
 			if not event.Wall then
@@ -321,7 +447,7 @@ function Course.build(track, lane)
 			elseif event.At == 100 then
 				thing.number, thing.boss = boss(model, z, track)
 			else
-				thing.number = wall(model, event, z)
+				thing.number = wall(model, z, laneX, Layout.LaneWidth, 9)
 			end
 			thing.whole = thing.hard
 			thing.number.Text = Rules.format(thing.hard)
@@ -329,13 +455,18 @@ function Course.build(track, lane)
 		model.Parent = folder
 		things[i] = thing
 	end
+	for i, whirl in track.Whirls or {} do
+		whirlpool(i, whirl)
+	end
 end
 
 -- Green numbers are within reach of this power
 function Course.colour(power)
 	for _, thing in things do
-		if thing.number then
-			thing.number.TextColor3 = if power + 1e-6 >= thing.hard then WHITE else RED
+		for _, one in thing.halves or { thing } do
+			if one.number then
+				one.number.TextColor3 = if power + 1e-6 >= one.hard then WHITE else RED
+			end
 		end
 	end
 end
@@ -419,7 +550,8 @@ function Course.shatter(index)
 	things[index] = nil
 	local plate = thing.number and thing.number.Parent.Parent
 	local at = if plate then plate.Position else thing.model:GetPivot().Position
-	for _, child in thing.model:GetChildren() do
+	local model = thing.all or thing.model
+	for _, child in model:GetDescendants() do
 		if child:IsA("BasePart") and child.Transparency < 1 and child.ClassName == "Part" and child.Color ~= INK then
 			loose(child, 1.2)
 		end
@@ -427,7 +559,7 @@ function Course.shatter(index)
 	if thing.boss then
 		flyAway(thing.boss)
 	end
-	thing.model:Destroy() -- with it the animals that were inside: they have joined the herd
+	model:Destroy() -- with it the animals that were inside: they have joined the herd
 	Fx.dust(Vector3.new(at.X, 2, at.Z), true)
 	Fx.ring(at)
 	Fx.sparks(at, 25)
@@ -440,7 +572,7 @@ function Course.remove(index)
 	local thing = things[index]
 	if thing then
 		things[index] = nil
-		thing.model:Destroy()
+		destroy(thing)
 	end
 end
 

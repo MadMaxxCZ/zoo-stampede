@@ -67,10 +67,12 @@ local function join(player)
 		plot = freePlot(),
 		run = nil,
 		bought = 0,
+		road = 0, -- the road he picked to ride again, 0 = on where he has got to; not saved
 	}
 	sessions[player] = session -- before the load, which waits: the garden is taken
 	player:SetAttribute("Lane", session.lane)
 	player:SetAttribute("Plot", session.plot)
+	player:SetAttribute("Pick", 0)
 	nameGarden(session.plot, player.DisplayName)
 
 	local function spawned(character)
@@ -99,11 +101,14 @@ local function startRun(player)
 	if not data then
 		return nil
 	end
+	local level = Rules.chosen(data.level, session.road)
+	local replay = level ~= data.level
 	session.run = {
 		started = os.clock(),
 		upgrades = table.clone(data.upgrades),
-		stuck = data.stuck,
-		level = data.level,
+		stuck = if replay then 0 else data.stuck,
+		level = level,
+		replay = replay,
 		bonus = Rules.gardenBonus(data.garden),
 	}
 	return {
@@ -129,12 +134,17 @@ local function finishRun(player, sent)
 	session.run = nil
 	data.tries += 1
 
-	local record = result.Percent > data.best + 0.05
-	local pay = Rules.pay(track, result.Percent, run.upgrades.Money, result.Win, run.bonus)
+	-- a road ridden again pays, but not double for the win, or it would pay to go round and
+	-- round; and it moves nothing on: best, stuck, gems and the level stay
+	local double = result.Win and not run.replay
+	local record = not run.replay and result.Percent > data.best + 0.05
+	local pay = Rules.pay(track, result.Percent, run.upgrades.Money, double, run.bonus, result.Treasures)
 	local gems = 0
 	data.money += pay
-	data.stuck = if record then 0 else data.stuck + 1
-	data.best = math.max(data.best, result.Percent)
+	if not run.replay then
+		data.stuck = if record then 0 else data.stuck + 1
+		data.best = math.max(data.best, result.Percent)
+	end
 	if result.Win then
 		if result.Special then
 			data.saved[track.Special] = math.max(data.saved[track.Special] or 0, track.Star)
@@ -144,22 +154,26 @@ local function finishRun(player, sent)
 			data.gems += gems
 			data.cleared = run.level
 		end
-		data.level = Rules.advance(run.level)
-		data.best = 0
-		data.stuck = 0
+		if not run.replay then
+			data.level = Rules.advance(run.level)
+			data.best = 0
+			data.stuck = 0
+		end
 	end
 	DataService.publish(player)
 	print(`[run] {player.Name} try {data.tries}: {math.floor(result.Percent)} %, win {result.Win}, +{pay}`)
 
 	return {
 		Pay = pay,
-		Rows = Rules.receipt(track, result.Percent, run.upgrades.Money, result.Win, run.bonus),
+		Rows = Rules.receipt(track, result.Percent, run.upgrades.Money, double, run.bonus, result.Treasures),
 		Gems = gems,
 		Percent = result.Percent,
 		Record = record,
 		Win = result.Win,
 		Special = result.Win and result.Special,
-		Next = if data.level ~= run.level then Rules.trackName(data.level) else nil,
+		Next = if not run.replay and data.level ~= run.level then Rules.trackName(data.level) else nil,
+		Replay = run.replay,
+		Road = (Rules.split(run.level)),
 		Close = Rules.close(result),
 		Left = result.Left,
 	}
@@ -181,6 +195,21 @@ local function buy(player, kind)
 	data.money -= price
 	data.upgrades[kind] += 1
 	DataService.publish(player)
+	return true
+end
+
+-- ride a discovered road again (its number), or 0 = on where he has got to
+local function pickRoad(player, number)
+	local session, data = playing(player)
+	if not data or session.run then
+		return false
+	end
+	local level = Rules.road(data.level, number)
+	if number ~= 0 and not level then
+		return false
+	end
+	session.road = if level and level ~= data.level then number else 0
+	player:SetAttribute("Pick", session.road)
 	return true
 end
 
@@ -218,6 +247,7 @@ function GameService.start()
 	remote("FinishRun", finishRun)
 	remote("Buy", buy)
 	remote("BuyGarden", buyGarden)
+	remote("PickRoad", pickRoad)
 	remotes.Parent = ReplicatedStorage
 
 	Players.PlayerAdded:Connect(join)

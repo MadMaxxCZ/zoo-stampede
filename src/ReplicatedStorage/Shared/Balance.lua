@@ -53,6 +53,18 @@ Balance.Hazard = { Share = 0.2, Jump = 4 }
 -- A track with Ice = true: the herd slides, steering pulls it like a spring (Pull) that is
 -- slowed by Drag; the less Drag, the more it overshoots
 Balance.Ice = { Pull = 10, Drag = 3.5 }
+-- A gate with Evolve = true (monkey magic): every animal turns into the next stronger kind, and
+-- the elephants, who have no next, bring friends: their number grows this many times
+Balance.Evolve = { Elephants = 1.5 }
+-- An event with Crane = true on one half: this part more of every kind (at least one)
+Balance.Crane = { Share = 0.3 }
+-- An event with Cake = true on one half: the herd is this many times stronger for the next wall
+Balance.Cake = { Strength = 2 }
+-- A cage with Treasure = true (a sand castle): no animals, Pay x the track's pay in money
+Balance.Treasure = { Pay = 0.4 }
+-- A track with Whirls = { { At, Side } }: from Before percents ahead of At to After behind it the
+-- water drags the herd Pull studs towards that side
+Balance.Whirl = { Pull = 9, Before = 7, After = 1 }
 
 -- What a run pays ------------------------------------------------------------------
 -- Track.Pay x (Base + Far x share ^ Curve) x Money. Steeper than in the trial, where a quick
@@ -109,6 +121,7 @@ local function add(animal, count)
 	return { Animal = animal, Count = count }
 end
 local DOUBLE = { Times = 2 }
+local EVOLVE = { Evolve = true }
 
 Balance.Tracks = {
 	{ Id = "Zoo", Name = "The Zoo", Special = "Goat", Pay = 125, WallScale = 1, Events = {
@@ -129,22 +142,24 @@ Balance.Tracks = {
 		{ At = 23, Wall = 13 },
 		{ At = 30, Cage = 47, Side = 1, Inside = add("Cow", 2) },
 		{ At = 36, Gate = { DOUBLE, add("Cow", 4) } },
-		{ At = 46, Wall = 92 },
+		{ At = 46, Wall = 92, Split = { 1.35, 0.8 } },
 		{ At = 53, Cage = 62, Side = -1, Special = true },
 		{ At = 59, Gate = { add("Cow", 3), DOUBLE } },
-		{ At = 71, Wall = 190 },
+		{ At = 71, Wall = 190, Split = { 0.8, 1.35 } },
 		{ At = 77, Cage = 170, Side = -1, Inside = add("Rhino", 1) },
 		{ At = 84, Gate = { DOUBLE, add("Rhino", 3) } },
 		{ At = 100, Wall = 520 },
 	} },
 	{ Id = "Harbor", Name = "The Harbor", Special = "Rhino", Pay = 1400, WallScale = 43, Events = {
 		{ At = 9, Gate = { add("Cow", 25), DOUBLE } },
+		{ At = 16, Crane = true, Side = 1 },
 		{ At = 22, Wall = 30 },
 		{ At = 29, Cage = 2700, Side = -1, Inside = add("Rhino", 7) },
 		{ At = 36, Gate = { add("Rhino", 16), DOUBLE } },
 		{ At = 47, Wall = 250 },
 		{ At = 54, Cage = 6000, Side = 1, Special = true },
 		{ At = 60, Gate = { DOUBLE, add("Rhino", 22) } },
+		{ At = 66, Crane = true, Side = -1 },
 		{ At = 72, Wall = 800 },
 		{ At = 78, Cage = 15000, Side = 1, Inside = add("Elephant", 8) },
 		{ At = 85, Gate = { add("Elephant", 18), DOUBLE } },
@@ -158,6 +173,7 @@ Balance.Tracks = {
 		{ At = 47, Wall = 950 },
 		{ At = 54, Cage = 660000, Side = -1, Special = true },
 		{ At = 60, Gate = { add("Elephant", 120), DOUBLE } },
+		{ At = 66, Cage = 800000, Side = 1, Treasure = true },
 		{ At = 72, Wall = 3300 },
 		{ At = 78, Cage = 1400000, Side = -1, Inside = add("Elephant", 110) },
 		{ At = 85, Gate = { DOUBLE, add("Elephant", 240) } },
@@ -169,13 +185,13 @@ Balance.Tracks = {
 		{ At = 9, Gate = { add("Rhino", 130), DOUBLE } },
 		{ At = 22, Wall = 130 },
 		{ At = 29, Cage = 230000, Side = -1, Inside = add("Elephant", 35) },
-		{ At = 36, Gate = { add("Elephant", 70), DOUBLE } },
+		{ At = 36, Gate = { add("Elephant", 70), EVOLVE } },
 		{ At = 47, Wall = 950 },
 		{ At = 54, Cage = 660000, Side = 1, Special = true },
 		{ At = 60, Gate = { DOUBLE, add("Elephant", 130) } },
 		{ At = 72, Wall = 3300 },
 		{ At = 78, Cage = 1400000, Side = 1, Inside = add("Elephant", 110) },
-		{ At = 85, Gate = { add("Elephant", 230), DOUBLE } },
+		{ At = 85, Gate = { EVOLVE, add("Elephant", 230) } },
 		{ At = 100, Wall = 9800 },
 	} },
 	{ Id = "Dino", Name = "Dino Valley", Special = "BabyRex", Pay = 16818, WallScale = 1200, Events = {
@@ -210,7 +226,8 @@ Balance.Tracks = {
 		{ At = 91, Hazard = "Mummy", Side = -1 },
 		{ At = 100, Wall = 9800 },
 	} },
-	{ Id = "Ocean", Name = "The Ocean", Special = "Octopus", Pay = 40404, WallScale = 1200, Events = {
+	{ Id = "Ocean", Name = "The Ocean", Special = "Octopus",
+		Whirls = { { At = 36, Side = -1 }, { At = 60, Side = 1 }, { At = 85, Side = -1 } }, Pay = 40404, WallScale = 1200, Events = {
 		{ At = 9, Gate = { add("Elephant", 45), DOUBLE } },
 		{ At = 22, Wall = 130 },
 		{ At = 29, Cage = 230000, Side = 1, Inside = add("Elephant", 35) },
@@ -241,22 +258,26 @@ Balance.Tracks = {
 		{ At = 22, Wall = 130 },
 		{ At = 29, Cage = 230000, Side = 1, Inside = add("Elephant", 35) },
 		{ At = 36, Gate = { add("Elephant", 72), DOUBLE } },
+		{ At = 41, Cake = true, Side = -1 },
 		{ At = 47, Wall = 950 },
 		{ At = 54, Cage = 660000, Side = -1, Special = true },
 		{ At = 60, Gate = { add("Rhino", 330), DOUBLE } },
 		{ At = 72, Wall = 3300 },
 		{ At = 78, Cage = 1400000, Side = 1, Inside = add("Elephant", 110) },
 		{ At = 85, Gate = { DOUBLE, add("Elephant", 240) } },
+		{ At = 91, Cake = true, Side = 1 },
 		{ At = 100, Wall = 9800 },
 	} },
 	{ Id = "Moon", Name = "The Moon", Special = "Alien", Pay = 150460, WallScale = 1200, Events = {
 		{ At = 9, Gate = { DOUBLE, add("Rhino", 125) } },
+		{ At = 16, Hazard = "Crater", Side = 1 },
 		{ At = 22, Wall = 130 },
 		{ At = 29, Cage = 230000, Side = -1, Inside = add("Elephant", 35) },
 		{ At = 36, Gate = { add("Elephant", 78), DOUBLE } },
 		{ At = 47, Wall = 950 },
 		{ At = 54, Cage = 660000, Side = -1, Special = true },
 		{ At = 60, Gate = { DOUBLE, add("Elephant", 122) } },
+		{ At = 66, Hazard = "Crater", Side = -1 },
 		{ At = 72, Wall = 3300 },
 		{ At = 78, Cage = 1400000, Side = -1, Inside = add("Elephant", 110) },
 		{ At = 85, Gate = { add("Elephant", 260), DOUBLE } },

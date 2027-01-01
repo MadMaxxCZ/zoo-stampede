@@ -40,17 +40,20 @@ for number, track in Balance.Tracks do
 		ok(event.At > at, name .. " comes after the one before")
 		at = event.At
 		local kinds = (if event.Gate then 1 else 0) + (if event.Wall then 1 else 0) + (if event.Cage then 1 else 0)
-			+ (if event.Hazard then 1 else 0)
-		ok(not event.Hazard or event.Side == 1 or event.Side == -1, name .. " danger stands at a side")
+			+ (if event.Hazard then 1 else 0) + (if event.Crane then 1 else 0) + (if event.Cake then 1 else 0)
+		ok(not (event.Hazard or event.Crane or event.Cake) or event.Side == 1 or event.Side == -1,
+			name .. " stands at a side")
+		ok(not event.Split or (event.Wall and event.At < 100 and #event.Split == 2), name .. " only a wall on the way splits")
 		ok(kinds == 1, name .. " is one thing")
 		if event.Gate then
 			ok(#event.Gate == 2, name .. " has two sides")
 			for _, side in event.Gate do
-				ok(side.Times or (Balance.Power[side.Animal] and side.Count > 0), name .. " side is known")
+				ok(side.Times or side.Evolve or (Balance.Power[side.Animal] and side.Count > 0), name .. " side is known")
 			end
 		elseif event.Cage then
 			ok(event.Side == 1 or event.Side == -1, name .. " cage stands at a side")
-			ok((event.Special == true) ~= (event.Inside ~= nil), name .. " cage holds the special one or helpers")
+			ok((if event.Special then 1 else 0) + (if event.Inside then 1 else 0) + (if event.Treasure then 1 else 0) == 1,
+				name .. " cage holds the special one, helpers or a treasure")
 			specials += if event.Special then 1 else 0
 		end
 	end
@@ -93,6 +96,56 @@ local fresh = { Herd = 0, Horns = 0, Money = 0 }
 ok(Rules.play(danger, fresh, {}, 0).Win, "dodged: all three hens are there")
 ok(not Rules.play(danger, fresh, { true }, 0).Win, "caught: two hens are not enough")
 ok(Rules.decode(danger, { 1, 0 })[1] == true and Rules.decode(danger, { 0, 0 })[1] == false, "the danger is read from the client")
+
+-- The crane brings more of every kind, monkey magic moves everybody one kind up
+local load = { Hen = 10, Goat = 0, Cow = 1, Rhino = 0, Elephant = 4 }
+Rules.reinforce(load)
+ok(load.Hen == 13 and load.Goat == 0 and load.Cow == 2 and load.Elephant == 5, "the crane brings a part more, at least one")
+local apes = { Hen = 2, Goat = 3, Cow = 1, Rhino = 5, Elephant = 4 }
+Rules.join(apes, { Evolve = true })
+ok(apes.Hen == 0 and apes.Goat == 2 and apes.Cow == 3 and apes.Rhino == 1 and apes.Elephant == 11,
+	"everybody one kind up, the elephants bring friends")
+local plain = { Herd = 0, Horns = 0, Money = 0 }
+local function on(events)
+	return { Id = "Test", Special = "Goat", WallScale = 1, Pay = 100, Events = events }
+end
+-- the split wall: the chosen half alone counts
+local split = on({ { At = 50, Wall = 3, Split = { 2, 1 } }, { At = 100, Wall = 1 } })
+ok(Rules.hardness(split, split.Events[1], 1) == 6 and Rules.hardness(split, split.Events[1], 2) == 3, "two halves")
+ok(not Rules.play(split, plain, { 1 }, 0).Win and Rules.play(split, plain, { 2 }, 0).Percent > 50, "the weaker half gives way")
+ok(Rules.decode(split, { 2, 0 })[1] == 2 and Rules.decode(split, { 0, 0 })[1] == 1, "the half is read from the client")
+-- the cake: twice as strong, for one wall only
+local cake = on({ { At = 10, Cake = true, Side = 1 }, { At = 50, Wall = 6 }, { At = 100, Wall = 1 } })
+ok(Rules.play(cake, plain, { true }, 0).Percent > 50, "fed hens break a wall twice their power")
+ok(not Rules.play(cake, plain, {}, 0).Win, "not without the cake")
+local twice = on({ { At = 10, Cake = true, Side = 1 }, { At = 50, Wall = 2 }, { At = 100, Wall = 3 } })
+ok(not Rules.play(twice, plain, { true }, 0).Win, "after its wall the cake is eaten up")
+ok(Rules.decode(cake, { 1 })[1] == true and Rules.decode(cake, {})[1] == false, "the cake is read from the client")
+-- the crane in a run
+local crane = on({ { At = 10, Crane = true, Side = -1 }, { At = 100, Wall = 4 } })
+ok(Rules.play(crane, plain, { true }, 0).Win and not Rules.play(crane, plain, {}, 0).Win, "the fourth hen comes by crane")
+ok(Rules.decode(crane, { 1 })[1] == true, "the crane is read from the client")
+-- the sand castle: a treasure is money, not animals
+local castle = on({ { At = 10, Cage = 2, Side = 1, Treasure = true }, { At = 100, Wall = 1 } })
+local dug = Rules.play(castle, plain, { true }, 0)
+ok(dug.Win and dug.Treasures == 1 and Rules.play(castle, plain, {}, 0).Treasures == 0, "a broken castle gives its treasure")
+ok(Rules.pay(castle, 100, 0, true, 0, 1) - Rules.pay(castle, 100, 0, true) == math.round(100 * Balance.Treasure.Pay),
+	"the treasure pays once, a win does not double it")
+local dugRows, dugSum = Rules.receipt(castle, 100, 2, true, 0.1, 1), 0
+for _, row in dugRows do
+	dugSum += row.Amount
+end
+ok(dugSum == Rules.pay(castle, 100, 2, true, 0.1, 1) and dugRows[#dugRows].Kind == "Treasure", "rows with a treasure add up")
+
+-- Choosing a road: only the discovered ones, each on its highest discovered star
+local roads = #Balance.Tracks
+ok(Rules.road(1, 1) == 1 and Rules.road(1, 2) == nil, "a new player knows the zoo only")
+ok(Rules.road(3, 1) == 1 and Rules.road(3, 3) == 3 and Rules.road(3, 4) == nil, "the roads reached so far")
+ok(Rules.road(roads + 2, 1) == roads + 1 and Rules.road(roads + 2, 2) == roads + 2 and Rules.road(roads + 2, 3) == 3,
+	"with stars: the newest star of each road")
+ok(Rules.road(3, 0) == nil and Rules.road(3, 1.5) == nil and Rules.road(3, "1") == nil and Rules.road(3, roads + 1) == nil,
+	"nonsense is no road")
+ok(Rules.chosen(3, 0) == 3 and Rules.chosen(3, 1) == 1 and Rules.chosen(3, 9) == 3, "no pick or a bad one = go on")
 
 -- One run
 local zoo, none = Balance.Tracks[1], { Herd = 0, Horns = 0, Money = 0 }

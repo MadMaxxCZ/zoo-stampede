@@ -7,6 +7,7 @@ local CARD = 5 -- seconds for the card and the shopping after a run
 function Robot.choose(track, upgrades, stuck, wrong)
 	local choices, herd = {}, Rules.startHerd(upgrades.Herd)
 	local strength = Rules.strength(upgrades.Horns, stuck)
+	local plain = strength -- without the cake
 	local function lose(hard) -- the weakest first
 		for _, animal in Balance.Order do
 			if herd[animal] >= 1 and hard > 1e-9 then
@@ -34,22 +35,43 @@ function Robot.choose(track, upgrades, stuck, wrong)
 			if choices[i] then
 				Rules.catch(herd)
 			end
+		elseif event.Crane then
+			choices[i] = not wrong()
+			if choices[i] then
+				Rules.reinforce(herd)
+			end
+		elseif event.Cake then
+			choices[i] = not wrong()
+			if choices[i] then
+				strength = plain * Balance.Cake.Strength
+			end
 		elseif event.Cage then
 			local power = Rules.power(herd, strength)
 			if event.Special then
 				choices[i] = power > event.Cage * 2.2
+			elseif event.Treasure then
+				choices[i] = power > event.Cage * 3
 			else
 				choices[i] = power > event.Cage * 1.05
 					and event.Inside.Count * Balance.Power[event.Inside.Animal] * strength > event.Cage
 			end
 			if choices[i] then
 				lose(event.Cage)
+				strength = plain
 				if event.Inside then
 					Rules.join(herd, event.Inside)
 				end
 			end
-		elseif not lose(Rules.hardness(track, event)) then
-			break
+		else
+			if event.Split then
+				local best = if event.Split[1] <= event.Split[2] then 1 else 2
+				choices[i] = if wrong() then 3 - best else best
+			end
+			local held = lose(Rules.hardness(track, event, choices[i]))
+			strength = plain
+			if not held then
+				break
+			end
 		end
 	end
 	return choices
@@ -71,7 +93,7 @@ function Robot.game(skill, seed, levels)
 			try += 1
 			local choices = Robot.choose(track, upgrades, stuck, function() return roll() > skill end)
 			local result = Rules.play(track, upgrades, choices, stuck)
-			local pay = Rules.pay(track, result.Percent, upgrades.Money, result.Win)
+			local pay = Rules.pay(track, result.Percent, upgrades.Money, result.Win, 0, result.Treasures)
 			stuck = if result.Percent > best + 0.05 then 0 else stuck + 1
 			best = math.max(best, result.Percent)
 			money += pay

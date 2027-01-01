@@ -3,6 +3,22 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
+-- every script must at least compile: the client ones are not run here
+local function compileAll(folder)
+	for _, name in fs.readDir(folder) do
+		local path = folder .. "/" .. name
+		if fs.isDir(path) then
+			compileAll(path)
+		elseif name:match("%.lua$") then
+			local done, problem = pcall(function()
+				luau.load(luau.compile(fs.readFile(path)), { debugName = path })
+			end)
+			assert(done, path .. ": " .. tostring(problem))
+		end
+	end
+end
+compileAll("src")
+
 local modules = {}
 local function run(path, environment)
 	return luau.load(luau.compile(fs.readFile(path)), { debugName = path, environment = environment })()
