@@ -4,7 +4,7 @@
 -- Change a number, then run:  lune run tools/sim/robot.luau
 local Balance = {}
 
-Balance.PlayersPerServer = 20
+Balance.PlayersPerServer = 8
 
 -- The herd ------------------------------------------------------------------------
 -- Weakest first: they ram in this order, so the strong ones last to the end.
@@ -45,6 +45,38 @@ Balance.Help = { After = 3, Step = 0.05, Max = 0.25 }
 -- The island ----------------------------------------------------------------------
 -- An animal brought home earns this part of its track's Pay per minute (an estimate)
 Balance.Island = { PerMinute = 0.4, OfflineShare = 0.1, OfflineHours = 8 }
+
+-- Stars ----------------------------------------------------------------------------
+-- After the four tracks they come again with one more star, up to Most. Level after level
+-- the walls grow Wall times and the pay Pay times; the numbers in gates and in cages grow
+-- by the walls' growth to the power of Gate. A win never paid before gives Gems, the
+-- golden animal brought along SpecialGems more. Ease evens out the four places: their walls
+-- are multiplied by it from the second star on.
+Balance.Stars = { Most = 5, Wall = 3.8, Pay = 1.55, Gate = 0.59, Gems = 10, SpecialGems = 5,
+	Ease = { 1.73, 1.64, 3.45, 3.13 } }
+
+-- The garden -----------------------------------------------------------------------
+-- Parts open one after another, when OpenAfter levels were bought in the one before.
+-- Every item has three levels at the part's Prices in gems. Needs = only after that item.
+-- A part with every item gives Bonus more money, with every item at the top Bonus again.
+Balance.Garden = {
+	OpenAfter = 12,
+	Bonus = 0.05,
+	Parts = {
+		{ Id = "Lawn", Prices = { 5, 10, 20 }, Items = {
+			{ Id = "FlowerBed", Name = "Flower Bed" }, { Id = "AppleTree", Name = "Apple Tree" },
+			{ Id = "HayPile", Name = "Hay Pile" }, { Id = "Bench", Name = "Bench" },
+			{ Id = "Lantern", Name = "Lantern" }, { Id = "Swing", Name = "Swing" },
+			{ Id = "BirdHouse", Name = "Bird House" }, { Id = "Barn", Name = "Barn" },
+		} },
+		{ Id = "Pond", Prices = { 10, 20, 40 }, Items = {
+			{ Id = "Pond", Name = "Pond" }, { Id = "DuckHouse", Name = "Duck House", Needs = "Pond" },
+			{ Id = "Bridge", Name = "Bridge", Needs = "Pond" }, { Id = "Slide", Name = "Slide" },
+			{ Id = "Fountain", Name = "Fountain" }, { Id = "Boat", Name = "Boat", Needs = "Pond" },
+			{ Id = "FrogRock", Name = "Frog Rock" }, { Id = "Lilies", Name = "Water Lilies", Needs = "Pond" },
+		} },
+	},
+}
 
 -- Tracks --------------------------------------------------------------------------
 -- At = percent of the track. Wall numbers are multiplied by WallScale. Side: -1 left, 1 right.

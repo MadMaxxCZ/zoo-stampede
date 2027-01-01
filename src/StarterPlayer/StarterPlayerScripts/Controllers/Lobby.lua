@@ -15,7 +15,7 @@ local Lobby = {}
 
 -- smaller than on a run, or a herd of elephants covers the whole screen from the walking camera
 local SIZE = { Hen = 2.3, Goat = 2.9, Cow = 3.9, Rhino = 4.8, Elephant = 5.6 }
-local OWN, OTHERS, GARDEN = 6, 3, 8 -- animals shown behind me, behind others, in a garden
+local OWN, OTHERS, GARDEN = 6, 3, 10 -- animals shown behind me, behind others, in a garden
 
 local player = Players.LocalPlayer
 local folder
@@ -35,12 +35,38 @@ local function shown(herdLevel, most)
 	return list
 end
 
+-- the stars a golden animal was brought home with
+local function stars(part, many)
+	local board = Instance.new("BillboardGui")
+	board.Name = "Stars"
+	board.Size = UDim2.fromScale(5, 1.4)
+	board.StudsOffsetWorldSpace = Vector3.new(0, part.Art.Size.Y.Scale * 0.6, 0)
+	board.LightInfluence = 0
+	board.MaxDistance = 120
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.FredokaOne
+	text.TextScaled = true
+	text.TextColor3 = Color3.fromRGB(255, 220, 50)
+	text.Text = string.rep("★", many)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Art.Ink
+	stroke.Thickness = 2
+	stroke.Parent = text
+	text.Parent = board
+	board.Parent = part
+end
+
 local function animal(what, at)
 	local size = SIZE[what.kind]
 	local part = Herd.model(what.kind, what.golden, size, 0.5)
 	local height = size * Art.Feet + 0.4
 	part.CFrame = CFrame.new(at.X, height, at.Z)
 	part.Parent = folder
+	if what.stars then
+		stars(part, what.stars)
+	end
 	local picture = part.Art.Picture
 	return { part = part, picture = picture, cellX = picture.ImageRectOffset.X, height = height, pos = at, goal = at,
 		wait = math.random() * 3, phase = math.random() * 6, mirrored = false }
@@ -180,15 +206,13 @@ function Lobby.update(dt, walking)
 			local saved = who:GetAttribute("Saved") or ""
 			local home = Layout.plot(plot)
 			local function spot()
-				-- the left half and the front: the barn is at the back, the pond on the right
-				return home * Vector3.new(math.random() * 10 - 9, 0, math.random() * (Layout.PlotDeep - 13) + 4 - Layout.PlotDeep / 2)
+				-- the middle left: the things stand along the fence and the water is on the right
+				return home * Vector3.new(math.random() * 14 - 14, 0, math.random() * 30 - 16)
 			end
 			local garden = group(gardens, who, level .. saved, function()
 				local whats = {}
-				for _, kind in string.split(saved, ",") do
-					if kind ~= "" then
-						table.insert(whats, { kind = kind, golden = true })
-					end
+				for kind, many in string.gmatch(saved, "(%a+):(%d+)") do
+					table.insert(whats, { kind = kind, golden = true, stars = tonumber(many) })
 				end
 				for _, what in shown(level, GARDEN - #whats) do
 					table.insert(whats, what)

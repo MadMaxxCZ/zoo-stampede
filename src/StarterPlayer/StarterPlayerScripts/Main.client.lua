@@ -20,6 +20,7 @@ local Fx = require(Controllers:WaitForChild("Fx"))
 local Sfx = require(Controllers:WaitForChild("Sfx"))
 local Hud = require(Controllers:WaitForChild("Hud"))
 local Lobby = require(Controllers:WaitForChild("Lobby"))
+local GardenShop = require(Controllers:WaitForChild("GardenShop"))
 local Paper = require(Controllers:WaitForChild("Paper"))
 
 local AFTER = 1.4 -- seconds from the last hit back to the start: time to see the stars
@@ -92,7 +93,7 @@ end
 -- The walls of the next run stand beyond the line, to be seen from the lobby
 local function prepare()
 	local upgrades = levels()
-	local track = Rules.trackFor(player:GetAttribute("Track") or 1, player:GetAttribute("Round") or 0)
+	local track = Rules.trackFor(player:GetAttribute("Level") or 1)
 	run = {
 		track = track,
 		sim = Rules.begin(upgrades, player:GetAttribute("Stuck") or 0),
@@ -117,6 +118,7 @@ end
 local function refresh()
 	local cash = player:GetAttribute("Money") or 0
 	Hud.money(cash)
+	Hud.gems(player:GetAttribute("Gems") or 0)
 	if run then
 		local stuck = player:GetAttribute("Stuck") or 0
 		Hud.shop(levels(), stuck, firstWall(run.track))
@@ -165,7 +167,7 @@ local function start()
 		toReady()
 		return
 	end
-	run.track = Rules.trackFor(answer.Track, answer.Round)
+	run.track = Rules.trackFor(answer.Level)
 	run.sim = Rules.begin(answer.Upgrades, answer.Stuck)
 	Course.build(run.track, lane)
 	drawHerd()
@@ -185,6 +187,12 @@ end
 local function buy(kind)
 	if state == "ready" then
 		Remotes.Buy:InvokeServer(kind)
+	end
+end
+
+local function buyGarden(id)
+	if state == "ready" then
+		Remotes.BuyGarden:InvokeServer(id)
 	end
 end
 
@@ -215,7 +223,7 @@ local function broken(index, event)
 	elseif event.Inside then
 		Rules.join(run.sim.Herd, event.Inside)
 		Hud.pop(Vector3.new(laneX + event.Side * Layout.LaneWidth / 4, 14, Layout.frontZ(event.At)),
-			"+" .. event.Inside.Count, Color3.fromRGB(156, 240, 79))
+			"+" .. Rules.format(event.Inside.Count), Color3.fromRGB(156, 240, 79))
 	end
 	run.ram = nil
 	run.next = index + 1
@@ -231,16 +239,19 @@ local function ramming(dt)
 	local ram = run.ram
 	ram.acc += dt * ram.rate
 	local wallZ = Layout.frontZ(ram.event.At)
-	while ram.acc >= 1 and ram.left > 1e-9 do
-		ram.acc -= 1
+	-- a big herd arrives in bunches: the whole bunch counts, two of it are seen to hit
+	while ram.acc >= 1 and ram.left > 0 do
 		local golden = run.sim.Special and Rules.count(run.sim.Herd) == 0
-		local animal, left = Rules.ramOne(run.sim, run.track, ram.left)
+		local animal, count, left = Rules.ram(run.sim, run.track, ram.left, ram.acc)
 		if not animal then
 			break
 		end
+		ram.acc -= count
 		ram.left = left
 		local x = if ram.event.Cage then laneX + ram.event.Side * Layout.LaneWidth / 4 else laneX + herdX * 0.5
-		Herd.ram(animal, golden, Vector3.new(x, 0, wallZ + 1), laneX)
+		for _ = 1, math.min(count, 2) do
+			Herd.ram(animal, golden, Vector3.new(x, 0, wallZ + 1), laneX)
+		end
 		Course.hit(ram.index, left)
 		shake = math.min(0.9, shake + 0.25)
 	end
@@ -279,7 +290,7 @@ local function running(dt)
 		drawHerd()
 		local what = event.Gate[side]
 		Hud.pop(Vector3.new(laneX + herdX, 12, Layout.frontZ(run.percent)),
-			if what.Times then "x" .. what.Times else "+" .. what.Count, Color3.fromRGB(156, 240, 79))
+			if what.Times then "x" .. what.Times else "+" .. Rules.format(what.Count), Color3.fromRGB(156, 240, 79))
 	elseif event.Cage and herdX * event.Side < Layout.CageReach then
 		task.delay(0.6, Course.remove, index)
 	else
@@ -306,12 +317,14 @@ function showResult()
 	Sfx.play(if result.Win then "Win" else "Coins")
 	local percent = `NEW BEST! {math.floor(result.Percent)}%`
 	local info = { pay = "+$" .. Rules.format(result.Pay), rows = result.Rows, win = result.Win }
+	if result.Gems > 0 then
+		info.pay ..= `   +{result.Gems} 💎`
+	end
 	if result.Win then
 		local golden = `golden {string.lower(run.track.Special)}`
 		info.title = if run.track.Id == "Zoo" then "YOU BROKE OUT!" else "YOU MADE IT!"
 		info.say = if result.Special then `The {golden} is in your garden!`
-			elseif result.Next then `The {golden} stayed behind.`
-			else `The {golden} is still waiting.`
+			else `The {golden} stayed behind.`
 		if result.Next then
 			info.say ..= ` Next: {result.Next}`
 		end
@@ -466,6 +479,7 @@ local function step(dt)
 	end
 	Fx.update(dt)
 	Lobby.update(dt, state == "ready")
+	GardenShop.update(state == "ready")
 	Hud.power(if state == "run" then Herd.kid else nil, powerOf(run), herdX > 4)
 	Hud.progress(run.lostAt or percent, player:GetAttribute("Best") or 0, specialAt(run.track))
 end
@@ -473,10 +487,11 @@ end
 local bought = levels()
 player.CameraMinZoomDistance = 22 -- the herd needs room on the screen
 Lobby.init(buy)
+GardenShop.init(buyGarden)
 Paper.init()
 Hud.init(start, buy)
 toReady()
-for _, name in { "Money", "Herd", "Horns", "MoneyLevel", "Track", "Round" } do
+for _, name in { "Money", "Herd", "Horns", "MoneyLevel", "Level", "Gems" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		if state == "ready" then
 			prepare()

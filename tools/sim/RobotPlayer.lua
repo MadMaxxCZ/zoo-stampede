@@ -9,9 +9,10 @@ function Robot.choose(track, upgrades, stuck, wrong)
 	local strength = Rules.strength(upgrades.Horns, stuck)
 	local function lose(hard) -- the weakest first
 		for _, animal in Balance.Order do
-			while herd[animal] > 0 and hard > 1e-9 do
-				herd[animal] -= 1
-				hard -= Balance.Power[animal] * strength
+			if herd[animal] >= 1 and hard > 1e-9 then
+				local count = math.min(math.floor(herd[animal]), math.ceil(hard / (Balance.Power[animal] * strength) - 1e-9))
+				herd[animal] -= count
+				hard -= count * Balance.Power[animal] * strength
 			end
 		end
 		return hard <= 1e-9
@@ -49,15 +50,17 @@ function Robot.choose(track, upgrades, stuck, wrong)
 	return choices
 end
 
--- The whole game: list of runs and the minutes it took
-function Robot.game(skill, seed)
+-- The game up to `levels` (the four tracks of the first star when not said): list of runs and
+-- the minutes it took
+function Robot.game(skill, seed, levels)
 	local state = seed
 	local function roll()
 		state = state * 16807 % 2147483647
 		return state / 2147483647
 	end
 	local upgrades, money, runs, seconds = { Herd = 0, Horns = 0, Money = 0 }, 0, {}, 0
-	for _, track in Balance.Tracks do
+	for level = 1, levels or #Balance.Tracks do
+		local track = Rules.trackFor(level)
 		local best, stuck, try = 0, 0, 0
 		repeat
 			try += 1
@@ -84,7 +87,7 @@ function Robot.game(skill, seed)
 				upgrades[kind] += 1
 				bought[kind] += 1
 			end
-			table.insert(runs, { Track = track.Id, Try = try, Win = result.Win, Percent = result.Percent,
+			table.insert(runs, { Track = track.Id, Level = level, Try = try, Win = result.Win, Percent = result.Percent,
 				Close = Rules.close(result), Special = result.Special, Seconds = result.Seconds, Pay = pay, Bought = bought })
 		until result.Win or try >= 60
 	end

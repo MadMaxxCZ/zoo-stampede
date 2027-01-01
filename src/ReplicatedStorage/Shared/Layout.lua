@@ -20,15 +20,28 @@ Layout.CageReach = 2 -- the herd centre has to be this far on the cage side to h
 
 -- The lobby is behind the start line (+Z)
 Layout.LobbySpeed = 32 -- walking there, studs per second
-Layout.LobbyBack = 240 -- how far the lobby reaches behind the start line
-Layout.LobbyHalf = 130 -- and to each side
+Layout.LobbyBack = 320 -- how far the lobby reaches behind the start line
+Layout.LobbyHalf = 180 -- and to each side
 -- the three upgrade signs in a row left of the road, narrow so that all are seen
 Layout.Signs = { Herd = Vector3.new(-23, 0, 6), Horns = Vector3.new(-31, 0, 6), Money = Vector3.new(-39, 0, 6) }
 -- the gardens stand in a ring around the yard, open towards the road
-Layout.Yard = Vector3.new(0, 0, 108)
-Layout.YardRadius = 116 -- to the middle of a garden
-Layout.PlotWide = 26
-Layout.PlotDeep = 32
+Layout.Yard = Vector3.new(0, 0, 150)
+Layout.YardRadius = 125 -- to the middle of a garden
+Layout.PlotWide = 60
+Layout.PlotDeep = 60
+
+-- Where each thing of Balance.Garden stands in a garden: x to the side, z from the gate
+-- (-30) to the back (+30). The lawn lies along the left side and the front, the water on
+-- the right; the middle stays free for the animals.
+local function at(x, z)
+	return Vector3.new(x, 0, z)
+end
+Layout.GardenSpots = {
+	FlowerBed = at(-21, -22), AppleTree = at(-23, -8), HayPile = at(-23, 7), Barn = at(-17, 21),
+	Bench = at(-9, -22), Lantern = at(8, -23), BirdHouse = at(20, -22), Swing = at(0, 23),
+	Pond = at(15, 2), Bridge = at(15, 2), Boat = at(11, -5), Lilies = at(20, 8),
+	FrogRock = at(4, -9), DuckHouse = at(25, -11), Slide = at(23, 20), Fountain = at(11, 21),
+}
 
 -- Where garden `n` (1 .. Balance.PlayersPerServer) is, looking at the middle of the yard.
 -- Odd ones go left, even ones right, the first ones are the closest to the start.

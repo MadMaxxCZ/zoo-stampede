@@ -128,7 +128,7 @@ local function lobby(map)
 	start.Parent.Parent.Transparency = 1
 	start.Parent.Parent.CanCollide = false
 	-- the round square in the middle of the ring of gardens
-	local yard = part(map, "Yard", Vector3.new(0.3, 130, 130), CFrame.new(Layout.Yard + Vector3.new(0, 0.12, 0))
+	local yard = part(map, "Yard", Vector3.new(0.3, 190, 190), CFrame.new(Layout.Yard + Vector3.new(0, 0.12, 0))
 		* CFrame.Angles(0, 0, math.pi / 2), rgb(236, 203, 140))
 	yard.Shape = Enum.PartType.Cylinder
 	-- it stays solid: the ground under it is lower, and the feet would sink into the drawing

@@ -96,14 +96,17 @@ ok(not Rules.play(zoo, none, { 1, nil, 1, true, nil, 1, "x", nil, 9 }, 0).Win, "
 -- The run step by step: the client draws it with the same functions the server pays by
 local run = Rules.begin(none, 0)
 ok(Rules.count(run.Herd) == 3 and run.Strength == 1 and not run.Special, "a run starts with the herd of the level")
-local animal, left = Rules.ramOne(run, zoo, 8)
-ok(animal == "Hen" and near(left, 7) and run.Herd.Hen == 2, "one ram: the weakest animal, one hit")
-Rules.ramOne(run, zoo, 7)
-Rules.ramOne(run, zoo, 6)
-ok(Rules.ramOne(run, zoo, 5) == nil, "nobody left to ram")
+local animal, count, left = Rules.ram(run, zoo, 8, 1)
+ok(animal == "Hen" and count == 1 and near(left, 7) and run.Herd.Hen == 2, "one ram: the weakest animal, one hit")
+animal, count, left = Rules.ram(run, zoo, 7, math.huge)
+ok(count == 2 and near(left, 5) and run.Herd.Hen == 0, "the rest of the hens together")
+ok(Rules.ram(run, zoo, 5, 1) == nil, "nobody left to ram")
 run.Special = true
-animal, left = Rules.ramOne(run, zoo, 5)
+animal, count, left = Rules.ram(run, zoo, 5, 1)
 ok(animal == zoo.Special and near(left, 2) and not run.Special, "the special one rams last")
+run.Herd.Hen = 1e15
+animal, count, left = Rules.ram(run, zoo, 4e14, math.huge)
+ok(count == 4e14 and left == 0, "a huge herd is counted at once")
 
 -- Choices as the client sends them: a dense list, 0 = nothing was chosen there
 local sent = {}
@@ -115,19 +118,52 @@ ok(read[1] == 2 and read[2] == nil and read[4] == true, "choices are read by the
 ok(Rules.decode(zoo, "x")[1] == 1 and Rules.decode(zoo, { "a", {}, -5 })[1] == 1, "nonsense reads as left and past")
 ok(next(Rules.decode(zoo, nil), nil) ~= nil, "nothing at all still gives gates")
 
--- The same track after a win: walls twice as hard, the rest the same
-local second = Rules.trackFor(1, 1)
-ok(second.WallScale == zoo.WallScale * 2 and second.Events == zoo.Events and zoo.WallScale == 1, "round 1 doubles the walls only")
-ok(Rules.trackFor(1, 0).WallScale == zoo.WallScale, "round 0 is the track itself")
-
--- A win leads to the next track; after the last one it is played again, walls harder
-local nextTrack, nextRound = Rules.advance(1, 0)
-ok(nextTrack == 2 and nextRound == 0, "a win on the first track leads to the second")
-nextTrack, nextRound = Rules.advance(#Balance.Tracks, 0)
-ok(nextTrack == #Balance.Tracks and nextRound == 1, "the last track comes again, harder")
+-- Stars: after the four tracks they come again, harder and better paid
+ok(Rules.levels() == #Balance.Tracks * Balance.Stars.Most, "levels")
+local number, star = Rules.split(1)
+ok(number == 1 and star == 1, "level 1 is the first track")
+number, star = Rules.split(#Balance.Tracks + 2)
+ok(number == 2 and star == 2, "the second time round has two stars")
+ok(Rules.advance(1) == 2 and Rules.advance(Rules.levels()) == Rules.levels(), "a win leads on, the last level stays")
+ok(Rules.trackFor(1).Events == zoo.Events and Rules.trackFor(1).WallScale == zoo.WallScale, "the first star is the table")
+for level = 2, Rules.levels() do
+	local before, here = Rules.trackFor(level - 1), Rules.trackFor(level)
+	local function last(t)
+		return t.Events[#t.Events].Wall * t.WallScale
+	end
+	ok(last(here) > last(before), "the last wall grows at level " .. level)
+	ok(here.Pay > before.Pay, "pay grows at level " .. level)
+end
+ok(Rules.trackName(1) == "The Zoo" and Rules.trackName(5) == "The Zoo ★2", "names")
+ok(zoo.Events[1].Gate[1].Count == 4, "scaling does not touch the table")
 for _, track in Balance.Tracks do
 	ok(type(track.Name) == "string", track.Id .. " has a name for the card")
 end
+
+-- The garden
+ok(Rules.gems(false) == 10 and Rules.gems(true) == 15, "gems of a win")
+local owned = {}
+ok(Rules.gardenPrice(owned, "FlowerBed") == 5 and Rules.gardenPrice(owned, "Nothing") == nil, "first price")
+ok(Rules.gardenPrice(owned, "Slide") == nil, "the pond is closed at the start")
+owned = { FlowerBed = 3, AppleTree = 3, HayPile = 3, Bench = 3 }
+ok(Rules.gardenPrice(owned, "Slide") == 10 and Rules.gardenPrice(owned, "Boat") == nil, "the pond opens, a boat needs water")
+ok(Rules.gardenPrice(owned, "FlowerBed") == nil, "three levels and no more")
+ok(Rules.gardenBonus(owned) == 0, "no bonus for half a part")
+for _, item in Balance.Garden.Parts[1].Items do
+	owned[item.Id] = 1
+end
+ok(near(Rules.gardenBonus(owned), 0.05), "a full lawn pays more")
+for _, item in Balance.Garden.Parts[1].Items do
+	owned[item.Id] = 3
+end
+ok(near(Rules.gardenBonus(owned), 0.1), "a finished lawn pays more again")
+ok(Rules.readGarden(Rules.packGarden(owned)).Barn == 3 and next(Rules.readGarden("")) == nil, "the garden as text")
+ok(Rules.pay(zoo, 50, 0, false, 0.1) > Rules.pay(zoo, 50, 0, false), "the bonus pays")
+local rows, sum = Rules.receipt(zoo, 100, 2, true, 0.1), 0
+for _, row in rows do
+	sum += row.Amount
+end
+ok(sum == Rules.pay(zoo, 100, 2, true, 0.1), "rows with a garden add up")
 
 -- Short numbers, rounded up, never 1000K
 for value, text in { [0] = "0", [1] = "1", [7.2] = "8", [999] = "999", [1000] = "1K", [1940] = "1.9K", [104000] = "104K",
@@ -184,6 +220,16 @@ end
 
 -- The robot plays the whole game (only without Studio): the pace of docs/PLAN.md
 if Robot then
+	for _, skill in { 1, 0.7, 0.4 } do
+		local wins = 0
+		for _, run in Robot.game(skill, 97, Rules.levels()) do
+			if run.Win then
+				wins += 1
+			end
+			ok(run.Try <= 12, `robot {skill} stars: {run.Try} tries at level {run.Level}`)
+		end
+		ok(wins == Rules.levels(), `robot {skill}: every star of every track`)
+	end
 	for _, skill in { 1, 0.7, 0.4 } do
 		for seed = 1, 20 do
 			local runs = Robot.game(skill, seed * 97)

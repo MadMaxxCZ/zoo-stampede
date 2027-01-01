@@ -26,9 +26,10 @@ function Rules.startHerd(level)
 		local animal = Balance.Order[i]
 		local power = Balance.Power[animal]
 		herd[animal] = 0
-		while left >= power * Balance.TradeUp.Times + Balance.TradeUp.Plus do
-			herd[animal] += 1
-			left -= power
+		local keep = power * Balance.TradeUp.Times + Balance.TradeUp.Plus
+		if left >= keep then -- counted at once: a late herd is millions of animals
+			herd[animal] = math.floor((left - keep) / power) + 1
+			left -= herd[animal] * power
 		end
 	end
 	herd[Balance.Order[1]] = left
@@ -83,20 +84,26 @@ function Rules.begin(upgrades, stuck)
 	}
 end
 
--- One animal hits a wall that has `hard` left: the weakest first, the special one only when
--- nobody else is left. Returns the animal and what is left, or nil when nobody is left.
-function Rules.ramOne(run, track, hard)
+-- Up to `most` animals of one kind hit a wall that has `hard` left: the weakest first, the
+-- special one only when nobody else is left. Animals of a kind go together, because a late
+-- herd is too big to be counted one by one. Returns the kind, how many and what is left,
+-- or nil when nobody is left.
+function Rules.ram(run, track, hard, most)
 	for _, animal in Balance.Order do
-		if run.Herd[animal] > 0 then
-			run.Herd[animal] -= 1
-			return animal, math.max(0, hard - Balance.Power[animal] * run.Strength)
+		if run.Herd[animal] >= 1 then
+			local one = Balance.Power[animal] * run.Strength
+			local count = math.max(1, math.min(math.floor(most), math.floor(run.Herd[animal]), math.ceil(hard / one - 1e-9)))
+			run.Herd[animal] -= count
+			local left = hard - count * one
+			return animal, count, if left <= hard * 1e-9 then 0 else left
 		end
 	end
 	if run.Special then
 		run.Special = false
-		return track.Special, math.max(0, hard - Balance.Power[track.Special] * run.Strength)
+		local left = hard - Balance.Power[track.Special] * run.Strength
+		return track.Special, 1, if left <= hard * 1e-9 then 0 else left
 	end
-	return nil, hard
+	return nil, 0, hard
 end
 
 -- Animals that hit a wall per second when `count` of them arrive at it
@@ -119,19 +126,147 @@ function Rules.decode(track, sent)
 	return choices
 end
 
--- Track `number` after `round` wins on it: the walls twice as hard every time
-function Rules.trackFor(number, round)
-	local track = table.clone(Balance.Tracks[number])
-	track.WallScale *= 2 ^ round
+-- Stars --------------------------------------------------------------------------------
+-- A "level" counts up through all tracks and stars: 1 = The Zoo *1, 5 = The Zoo *2.
+function Rules.levels()
+	return #Balance.Tracks * Balance.Stars.Most
+end
+
+function Rules.split(level)
+	return (level - 1) % #Balance.Tracks + 1, (level - 1) // #Balance.Tracks + 1
+end
+
+-- Where a win leads: one level on; the very last one comes again
+function Rules.advance(level)
+	return math.min(level + 1, Rules.levels())
+end
+
+-- two leading digits, so that scaled walls and gates read well
+local function nice(x)
+	if x < 100 then
+		return math.max(1, math.round(x))
+	end
+	local k = 10 ^ (math.floor(math.log10(x)) - 1)
+	return math.round(x / k) * k
+end
+
+-- The track of a level. The first star is the table in Balance as it is; from the second
+-- star on the same places come again with walls, cages, gates and pay grown.
+function Rules.trackFor(level)
+	local number, star = Rules.split(level)
+	local base = Balance.Tracks[number]
+	local track = table.clone(base)
+	track.Level, track.Star = level, star
+	if star == 1 then
+		return track
+	end
+	local stars = Balance.Stars
+	local beach = Balance.Tracks[#Balance.Tracks]
+	local function lastWall(t)
+		return t.Events[#t.Events].Wall * t.WallScale
+	end
+	local further = level - #Balance.Tracks
+	local times = lastWall(beach) * stars.Wall ^ further / lastWall(base)
+	local counts = times ^ stars.Gate
+	local function grown(what)
+		return if what.Times then what else { Animal = what.Animal, Count = nice(what.Count * counts) }
+	end
+	track.WallScale = base.WallScale * times * stars.Ease[number]
+	track.Pay = math.round(beach.Pay * stars.Pay ^ further)
+	track.Events = {}
+	for i, event in base.Events do
+		local new = table.clone(event)
+		if event.Gate then
+			new.Gate = { grown(event.Gate[1]), grown(event.Gate[2]) }
+		elseif event.Cage then
+			new.Cage = nice(event.Cage * times)
+			if event.Inside then
+				new.Inside = grown(event.Inside)
+			end
+		end
+		track.Events[i] = new
+	end
 	return track
 end
 
--- Where a win on track `number` leads: the next one; the last one comes again, walls harder
-function Rules.advance(number, round)
-	if number < #Balance.Tracks then
-		return number + 1, 0
+function Rules.trackName(level)
+	local number, star = Rules.split(level)
+	return Balance.Tracks[number].Name .. (if star > 1 then " ★" .. star else "")
+end
+
+-- The garden ---------------------------------------------------------------------------
+-- What a new win is worth in gems; `special` = the golden animal came along
+function Rules.gems(special)
+	return Balance.Stars.Gems + (if special then Balance.Stars.SpecialGems else 0)
+end
+
+-- { [item id] = level } from and to the text the server publishes
+function Rules.packGarden(owned)
+	local list = {}
+	for _, part in Balance.Garden.Parts do
+		for _, item in part.Items do
+			if owned[item.Id] then
+				table.insert(list, item.Id .. ":" .. owned[item.Id])
+			end
+		end
 	end
-	return number, round + 1
+	return table.concat(list, ",")
+end
+
+function Rules.readGarden(text)
+	local owned = {}
+	for id, level in string.gmatch(text or "", "(%a+):(%d+)") do
+		owned[id] = tonumber(level)
+	end
+	return owned
+end
+
+-- things bought in a part, every level counts
+local function bought(owned, part)
+	local sum = 0
+	for _, item in part.Items do
+		sum += owned[item.Id] or 0
+	end
+	return sum
+end
+
+-- A part opens when enough was bought in the one before it
+function Rules.gardenOpen(owned, number)
+	return number == 1 or bought(owned, Balance.Garden.Parts[number - 1]) >= Balance.Garden.OpenAfter
+end
+
+-- What the next level of an item costs; nil = it cannot be bought (unknown, closed, done,
+-- or something it stands on is missing)
+function Rules.gardenPrice(owned, id)
+	for number, part in Balance.Garden.Parts do
+		for _, item in part.Items do
+			if item.Id == id then
+				if not Rules.gardenOpen(owned, number) or (item.Needs and not owned[item.Needs]) then
+					return nil
+				end
+				return part.Prices[(owned[id] or 0) + 1]
+			end
+		end
+	end
+	return nil
+end
+
+-- More money for a finished part: once when it has everything, once when all is at the top
+function Rules.gardenBonus(owned)
+	local bonus = 0
+	for _, part in Balance.Garden.Parts do
+		local least = math.huge
+		for _, item in part.Items do
+			least = math.min(least, owned[item.Id] or 0)
+		end
+		if least >= 1 then
+			bonus += Balance.Garden.Bonus
+		end
+		if least >= #part.Prices then
+			bonus += Balance.Garden.Bonus
+		end
+	end
+	return bonus
 end
 
 -- One run -------------------------------------------------------------------------
@@ -160,12 +295,12 @@ function Rules.play(track, upgrades, choices, stuck)
 	local function ram(hard)
 		local rams, before = 0, Rules.count(run.Herd)
 		while hard > 1e-9 do
-			local animal, left = Rules.ramOne(run, track, hard)
+			local animal, count, left = Rules.ram(run, track, hard, math.huge)
 			if not animal then
 				break
 			end
 			hard = left
-			rams += 1
+			rams += count
 		end
 		seconds += rams / Rules.ramRate(before)
 		return math.max(0, hard)
@@ -199,10 +334,11 @@ end
 
 -- Money ---------------------------------------------------------------------------
 
-function Rules.pay(track, percent, moneyLevel, win)
+function Rules.pay(track, percent, moneyLevel, win, bonus)
 	local pay = Balance.Pay
 	local share = pay.Base + pay.Far * (percent / 100) ^ pay.Curve
-	return math.round(track.Pay * share * Rules.effect("Money", moneyLevel) * (if win then pay.Win else 1))
+	local times = Rules.effect("Money", moneyLevel) * (1 + (bonus or 0)) * (if win then pay.Win else 1)
+	return math.round(track.Pay * share * times)
 end
 
 -- The "+$" that jumps when the wall track.Events[index] gives way: what the way since the
@@ -221,8 +357,8 @@ end
 
 -- What the money of a run is for: a list of { Kind, Amount, Walls } that adds up to Rules.pay.
 -- Kinds: "Walls" (the way up to the last wall smashed) or "Try" (no wall yet), "Distance"
--- (the rest of the way), "Money" (the sign), "Win". Empty rows are left out.
-function Rules.receipt(track, percent, moneyLevel, win)
+-- (the rest of the way), "Money" (the sign), "Garden", "Win". Empty rows are left out.
+function Rules.receipt(track, percent, moneyLevel, win, bonus)
 	local walls, last = 0, 0
 	for _, event in track.Events do
 		if event.Wall and (win or event.At < percent) then
@@ -237,7 +373,9 @@ function Rules.receipt(track, percent, moneyLevel, win)
 	for _, row in {
 		{ Kind = "Distance", Amount = way - first },
 		{ Kind = "Money", Amount = signed - way },
-		{ Kind = "Win", Amount = Rules.pay(track, percent, moneyLevel, win) - signed },
+		{ Kind = "Garden", Amount = Rules.pay(track, percent, moneyLevel, false, bonus) - signed },
+		{ Kind = "Win", Amount = Rules.pay(track, percent, moneyLevel, win, bonus)
+			- Rules.pay(track, percent, moneyLevel, false, bonus) },
 	} do
 		if row.Amount > 0 then
 			table.insert(rows, row)
@@ -263,7 +401,7 @@ end
 -- Numbers on walls and cards: 7.2 -> "8", 1940 -> "2K"
 function Rules.format(number)
 	local value = math.ceil(number - 1e-6) + 0 -- no "-0"
-	local units = { "", "K", "M", "B", "T" }
+	local units = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 	local unit = 1
 	while unit < #units and value >= 999.5 * 1000 ^ (unit - 1) do
 		unit += 1

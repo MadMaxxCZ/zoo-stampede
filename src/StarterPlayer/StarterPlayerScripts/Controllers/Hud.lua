@@ -21,7 +21,7 @@ local GO = Color3.fromRGB(53, 183, 41)
 local WHITE = Color3.new(1, 1, 1)
 
 local player = Players.LocalPlayer
-local gui, money, hint, bar, fill, best, percent, goldMark, power, powerBoard
+local gui, money, gemCount, hint, bar, fill, best, percent, goldMark, power, powerBoard
 local menu, body, title, pay, say, list, powerLine, runButton, runLabel, menuKeys, bottom
 local popGui
 local scales = {}
@@ -57,6 +57,10 @@ end
 
 function Hud.money(value)
 	money.Text = "$" .. Rules.format(value)
+end
+
+function Hud.gems(value)
+	gemCount.Text = "💎 " .. Rules.format(value)
 end
 
 function Hud.hint(value)
@@ -173,7 +177,8 @@ local function rowName(row)
 	if row.Kind == "Walls" then
 		return if row.Walls == 1 then "1 wall smashed" else `{row.Walls} walls smashed`
 	end
-	return ({ Try = "Trying", Distance = "Extra distance", Money = "MONEY sign", Win = "WIN x2" })[row.Kind]
+	return ({ Try = "Trying", Distance = "Extra distance", Money = "MONEY sign", Garden = "Your garden",
+		Win = "WIN x2" })[row.Kind]
 end
 
 -- the lines under the sum; returns how high they are
@@ -296,6 +301,8 @@ function Hud.init(onRun, onBuy)
 	gui = make("ScreenGui", { Name = "Hud", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player.PlayerGui)
 	money = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.new(0, 220, 0, 40),
 		TextColor3 = SUN, TextXAlignment = Enum.TextXAlignment.Right, Text = "$0" }, gui)
+	gemCount = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 50), Size = UDim2.new(0, 220, 0, 30),
+		TextColor3 = Color3.fromRGB(120, 225, 255), TextXAlignment = Enum.TextXAlignment.Right, Text = "💎 0" }, gui)
 	hint = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.14), Size = UDim2.fromScale(0.7, 0.07),
 		Visible = false }, gui)
 
