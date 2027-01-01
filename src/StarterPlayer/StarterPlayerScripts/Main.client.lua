@@ -200,6 +200,10 @@ local function broken(index, event)
 	shake = 2.2
 	Sfx.play("Break")
 	Sfx.play("Boards")
+	if event.Wall then
+		Hud.pop(Vector3.new(laneX, 14, Layout.frontZ(event.At)), "+$" .. Rules.format(Rules.wallPay(run.track, index)),
+			Color3.fromRGB(255, 201, 40))
+	end
 	if event.Inside then
 		local kind = if event.Special then run.track.Special else event.Inside.Animal
 		Sfx.play(if kind == "Elephant" or kind == "Rhino" then "Elephant" else "Goat")
@@ -301,7 +305,7 @@ function showResult()
 	end
 	Sfx.play(if result.Win then "Win" else "Coins")
 	local percent = `NEW BEST! {math.floor(result.Percent)}%`
-	local info = { pay = "+$" .. Rules.format(result.Pay), win = result.Win }
+	local info = { pay = "+$" .. Rules.format(result.Pay), rows = result.Rows, win = result.Win }
 	if result.Win then
 		local golden = `golden {string.lower(run.track.Special)}`
 		info.title = if run.track.Id == "Zoo" then "YOU BROKE OUT!" else "YOU MADE IT!"

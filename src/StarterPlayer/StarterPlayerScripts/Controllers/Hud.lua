@@ -22,7 +22,7 @@ local WHITE = Color3.new(1, 1, 1)
 
 local player = Players.LocalPlayer
 local gui, money, hint, bar, fill, best, percent, goldMark, power, powerBoard
-local menu, body, title, pay, say, powerLine, runButton, runLabel, menuKeys, bottom
+local menu, body, title, pay, say, list, powerLine, runButton, runLabel, menuKeys, bottom
 local popGui
 local scales = {}
 local won = false -- the button says NEXT after a win
@@ -167,7 +167,29 @@ function Hud.shop(levels, stuck, wall)
 	powerLine.Text = `Your power {herdPower(levels.Herd, levels.Horns, stuck)}   ⚔   First wall {Rules.format(wall)}`
 end
 
--- info = { title, pay, say, win } of the run that just ended, nil before the first one
+local ROW = 24 -- height of one line of what the money is for
+
+local function rowName(row)
+	if row.Kind == "Walls" then
+		return if row.Walls == 1 then "1 wall smashed" else `{row.Walls} walls smashed`
+	end
+	return ({ Try = "Trying", Distance = "Extra distance", Money = "MONEY sign", Win = "WIN x2" })[row.Kind]
+end
+
+-- the lines under the sum; returns how high they are
+local function receipt(rows)
+	list:ClearAllChildren()
+	for i, row in rows do
+		local line = make("Frame", { Position = UDim2.fromOffset(0, (i - 1) * ROW), Size = UDim2.new(1, 0, 0, ROW - 2),
+			BackgroundTransparency = 1 }, list)
+		label({ Size = UDim2.fromScale(0.68, 1), TextXAlignment = Enum.TextXAlignment.Left, Text = rowName(row) }, line, 2)
+		label({ Position = UDim2.fromScale(0.68, 0), Size = UDim2.fromScale(0.32, 1), TextXAlignment = Enum.TextXAlignment.Right,
+			Text = "$" .. Rules.format(row.Amount) }, line, 2)
+	end
+	return #rows * ROW
+end
+
+-- info = { title, pay, rows, say, win } of the run that just ended, nil before the first one
 function Hud.showMenu(info)
 	won = info ~= nil and info.win == true
 	again = info ~= nil
@@ -178,6 +200,9 @@ function Hud.showMenu(info)
 		title.Text = info.title or "RUN AGAIN!"
 		pay.Text = info.pay
 		say.Text = info.say or ""
+		local high = receipt(info.rows)
+		say.Position = UDim2.fromOffset(14, 114 + high)
+		menu.Size = UDim2.fromOffset(420, 120 + high + (if info.say then 32 else 0))
 		-- the card goes away by itself, the button stays
 		local this = shownCard
 		task.delay(7, function()
@@ -233,7 +258,9 @@ local function buildMenu(onRun, onBuy)
 		TextColor3 = Color3.fromRGB(255, 232, 70) }, menu, 4)
 	pay = label({ Position = UDim2.fromOffset(14, 58), Size = UDim2.new(1, -28, 0, 50),
 		TextColor3 = Color3.fromRGB(150, 255, 90) }, menu, 3.5)
-	say = label({ Position = UDim2.fromOffset(14, 112), Size = UDim2.new(1, -28, 0, 24) }, menu)
+	list = make("Frame", { Position = UDim2.fromOffset(70, 110), Size = UDim2.new(1, -140, 0, 0),
+		BackgroundTransparency = 1 }, menu)
+	say = label({ Position = UDim2.fromOffset(14, 114), Size = UDim2.new(1, -28, 0, 24) }, menu)
 
 	bottom = make("Frame", { Name = "Bottom", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14),
 		Size = UDim2.fromOffset(440, 104), BackgroundTransparency = 1, Visible = false }, gui)

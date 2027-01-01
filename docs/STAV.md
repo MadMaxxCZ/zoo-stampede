@@ -4,7 +4,7 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 
 ## Další krok
 
-**Max, David a Adam zahrají, co nejvíc cest dojdou** (po výhře v Zoo přijde The Town, The Harbor, The Beach) a spočítají pokusy. Zkouška na telefonu a 1. brána z plánu.
+**Max, David a Adam zahrají, co nejvíc cest dojdou** (po výhře v Zoo přijde The Town, The Harbor, The Beach) a spočítají pokusy. Ať při tom řeknou, jestli je na kartě jasné, za co peníze dostali. Zkouška na telefonu a 1. brána z plánu. Dlouhodobý postup (hvězdy, gemy, zahrádka) je v `docs/superpowers/specs/2026-12-31-postup-design.md` a čeká na Maxovy odpovědi.
 
 ## Hotové
 
@@ -36,6 +36,7 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 - 31. 12. 2026: opraveno zapadání nohou v lobby: nádvoří a trávník zahrádek mají kolizi (byly 0,3 nad zemí, na které se stálo). Nádvoří ověřeno v běžícím Play, zahrádky po novém spuštění zatím ne.
 - 31. 12. 2026: **kulisy cest** (`Controllers/Scenery`, staví klient): Zoo stromy a klece, město domky, přístav kontejnery na molech a loďky, pláž palmy a slunečníky. Stromy podél cesty už nestaví server. V Play na počítači prohlédnuté všechny čtyři z lobby, bez chyb v konzoli. **Neprohlédnuté za běhu a na telefonu** (město má přes 700 dílků).
 - 31. 12. 2026: zahrádky hlubší (24 → 32), kruh o 8 studů dál a o něco užší, v zahrádce až 8 zvířat místo 5 (podle stáda). V Play zatím neprohlédnuto, telefon s 20 zahrádkami neměřen.
+- 1. 1. 2027: **za co jsou peníze** (krok 1 z návrhu postupu): u proražené zdi vyskočí `+$`, na kartě jsou řádky (`Rules.receipt`), které dají přesně vyplacenou částku. Nové kontroly (328) prošly ve Studiu, v Play na počítači viděná prohra a výhra v Zoo. Neprohlédnuté: řádek `MONEY sign`, telefon. Částky od 1 000 výš se zkracují (`1.4K`), takže součet řádků pak sedí jen přibližně na pohled.
 
 ## Netestované
 

@@ -156,6 +156,32 @@ for _, track in Balance.Tracks do
 end
 ok(Rules.income({}) == 0 and Rules.income({ 1, 2 }) > Rules.income({ 1 }), "island income")
 
+-- What the card says the money is for: the rows add up to what is paid, and the "+$" that
+-- jumps at every wall adds up to the row of the walls
+for number, track in Balance.Tracks do
+	for _, level in { 0, 3, 12 } do
+		for _, case in { { 0, false }, { 12, false }, { 46, false }, { 99, false }, { 100, true } } do
+			local percent, win = case[1], case[2]
+			local rows = Rules.receipt(track, percent, level, win)
+			local sum = 0
+			for _, row in rows do
+				ok(row.Amount > 0, `receipt {number} {percent}%: row {row.Kind} is not empty`)
+				sum += row.Amount
+			end
+			ok(sum == Rules.pay(track, percent, level, win), `receipt {number} {percent}% level {level}: rows add up`)
+			local pops, walls = 0, 0
+			for i, event in track.Events do
+				if event.Wall and (win or event.At < percent) then
+					pops += Rules.wallPay(track, i)
+					walls += 1
+				end
+			end
+			ok(rows[1].Kind == (if walls > 0 then "Walls" else "Try"), `receipt {number} {percent}%: first row`)
+			ok(walls == 0 or (rows[1].Walls == walls and rows[1].Amount == pops), `receipt {number} {percent}%: pops`)
+		end
+	end
+end
+
 -- The robot plays the whole game (only without Studio): the pace of docs/PLAN.md
 if Robot then
 	for _, skill in { 1, 0.7, 0.4 } do

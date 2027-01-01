@@ -155,6 +155,7 @@ local function finishRun(player, sent)
 
 	return {
 		Pay = pay,
+		Rows = Rules.receipt(track, result.Percent, run.upgrades.Money, result.Win),
 		Percent = result.Percent,
 		Record = record,
 		Win = result.Win,

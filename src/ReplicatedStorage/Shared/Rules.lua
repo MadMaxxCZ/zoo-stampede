@@ -205,6 +205,47 @@ function Rules.pay(track, percent, moneyLevel, win)
 	return math.round(track.Pay * share * Rules.effect("Money", moneyLevel) * (if win then pay.Win else 1))
 end
 
+-- The "+$" that jumps when the wall track.Events[index] gives way: what the way since the
+-- wall before it is worth, without the MONEY sign and the win. The first one has the try in it.
+function Rules.wallPay(track, index)
+	local before
+	for i = index - 1, 1, -1 do
+		if track.Events[i].Wall then
+			before = track.Events[i].At
+			break
+		end
+	end
+	local value = Rules.pay(track, track.Events[index].At, 0, false)
+	return value - (if before then Rules.pay(track, before, 0, false) else 0)
+end
+
+-- What the money of a run is for: a list of { Kind, Amount, Walls } that adds up to Rules.pay.
+-- Kinds: "Walls" (the way up to the last wall smashed) or "Try" (no wall yet), "Distance"
+-- (the rest of the way), "Money" (the sign), "Win". Empty rows are left out.
+function Rules.receipt(track, percent, moneyLevel, win)
+	local walls, last = 0, 0
+	for _, event in track.Events do
+		if event.Wall and (win or event.At < percent) then
+			walls += 1
+			last = event.At
+		end
+	end
+	local first = Rules.pay(track, last, 0, false)
+	local way = Rules.pay(track, percent, 0, false)
+	local signed = Rules.pay(track, percent, moneyLevel, false)
+	local rows = { { Kind = if walls > 0 then "Walls" else "Try", Amount = first, Walls = walls } }
+	for _, row in {
+		{ Kind = "Distance", Amount = way - first },
+		{ Kind = "Money", Amount = signed - way },
+		{ Kind = "Win", Amount = Rules.pay(track, percent, moneyLevel, win) - signed },
+	} do
+		if row.Amount > 0 then
+			table.insert(rows, row)
+		end
+	end
+	return rows
+end
+
 -- "SO CLOSE!" may be said only when this is true: strength decided, nothing was drawn
 function Rules.close(result)
 	return not result.Win and result.Left / result.Hard <= Balance.Close
