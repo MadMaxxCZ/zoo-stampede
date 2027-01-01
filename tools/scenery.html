@@ -202,14 +202,22 @@ const pyramid = () => sprite(() => {
   poly([[206, 150], [236, 96], [254, 150]], "#fff0b0", 6); rect(160, 420, 60, 66, 26, "#5a3a22", 6);
 });
 const sphinx = () => sprite(() => {
-  const s = "#e8b45c";
-  rect(40, 440, 440, 50, 8, "#c99a52"); oval(330, 392, 130, 66, s, 8); rect(110, 400, 170, 44, 20, s); rect(96, 418, 70, 26, 12, "#f3c878", 6);
-  stroke(s, 20, () => { c.moveTo(452, 410); c.quadraticCurveTo(500, 360, 456, 336); }, 6);
-  poly([[116, 320], [132, 150], [200, 104], [268, 150], [286, 320], [236, 300], [166, 300]], "#2f6fb5", 8);
-  for (let y = 180; y < 300; y += 36) { line(132, y, 158, y, "#ffc421", 12); line(244, y, 272, y, "#ffc421", 12); }
-  oval(200, 222, 58, 70, "#f3c878", 8); rect(146, 150, 108, 24, 8, "#ffc421", 6);
-  for (const x of [178, 222]) { oval(x, 214, 11, 13, "#ffffff", 4); oval(x, 216, 5, 7, INK, 0); }
-  stroke(INK, 7, () => c.arc(200, 244, 22, 0.5, 2.65)); rect(188, 292, 24, 44, 8, "#ffc421", 6);
+  const st = "#e3ad58", lit = "#f3cb82", blue = "#2f6fb5", gold = "#ffc421";
+  rect(40, 452, 432, 38, 6, "#b98a45");
+  for (const x of [128, 384]) oval(x, 384, 72, 78, mix(st, -0.12), 8);
+  poly([[160, 452], [176, 300], [336, 300], [352, 452]], st, 8);
+  for (const x of [106, 320]) { rect(x, 394, 86, 60, 26, lit, 8); for (const d of [28, 56]) line(x + d, 424, x + d, 450, mix(st, -0.3), 6); }
+  poly([[118, 336], [158, 128], [214, 70], [298, 70], [354, 128], [394, 336], [326, 336], [308, 236], [204, 236], [186, 336]], blue, 8);
+  for (let y = 150; y < 330; y += 40) { const d = (y - 128) * 0.19; line(160 - d, y, 196, y, gold, 13); line(316, y, 352 + d, y, gold, 13); }
+  paint(() => { c.moveTo(192, 140); c.lineTo(320, 140); c.quadraticCurveTo(326, 270, 256, 292); c.quadraticCurveTo(186, 270, 192, 140); }, lit, 140, 292, 8);
+  rect(182, 112, 148, 34, 8, gold, 7); oval(256, 100, 15, 26, gold, 6); oval(256, 88, 6, 6, "#ef5350", 0);
+  for (const [x, w] of [[226, -1], [286, 1]]) {
+    oval(x, 190, 21, 11, "#ffffff", 5); oval(x, 190, 7, 9, INK, 0);
+    line(x + w * 20, 190, x + w * 36, 184, INK, 6); line(x - 22, 168, x + 22, 166, INK, 7);
+  }
+  line(256, 196, 252, 226, mix(st, -0.3), 7); line(252, 226, 262, 228, mix(st, -0.3), 7);
+  stroke(INK, 7, () => { c.moveTo(232, 252); c.quadraticCurveTo(256, 262, 280, 252); });
+  rect(240, 288, 32, 64, 12, gold, 7); for (const y of [308, 328]) line(244, y, 268, y, "#c98f12", 6);
 });
 const camel = () => sprite(() => {
   const f = "#d99a4e";
@@ -226,6 +234,157 @@ const obelisk = () => sprite(() => {
   poly([[230, 112], [256, 44], [282, 112]], "#ffc421", 8);
   for (const y of [170, 250, 330]) { oval(256, y, 13, 13, "#2f6fb5", 5); line(244, y + 30, 268, y + 30, "#a86f2c", 8); line(248, y + 46, 264, y + 46, "#a86f2c", 8); }
   for (const x of [112, 400]) { rect(x - 14, 420, 28, 70, 6, "#a8703f", 6); oval(x, 404, 34, 30, "#3fb356", 7); }
+});
+
+// --- Dinosaurs ---------------------------------------------------------------------
+const rex = () => sprite(() => {
+  const g = "#6fb83f", belly = "#f6e3a1";
+  for (const x of [240, 326]) { line(x, 360, x + 8, 466, g, 44, 8); rect(x - 30, 456, 78, 34, 14, g, 7); }
+  paint(() => { c.moveTo(300, 250); c.quadraticCurveTo(420, 330, 494, 300); c.quadraticCurveTo(440, 440, 290, 392); c.closePath(); }, g, 250, 440, 8);
+  oval(270, 322, 104, 96, g, 8); oval(240, 344, 56, 68, belly, 0);
+  line(232, 280, 190, 190, g, 74, 8);
+  rect(62, 96, 210, 112, 50, g, 8); rect(70, 196, 150, 44, 20, g, 8);
+  for (let x = 82; x < 200; x += 26) poly([[x, 198], [x + 11, 226], [x + 22, 198]], "#ffffff", 4);
+  oval(208, 130, 24, 24, "#ffffff", 5); oval(202, 132, 10, 12, INK, 0); oval(94, 126, 8, 8, INK, 0);
+  line(220, 300, 160, 336, g, 22, 6); line(160, 336, 150, 358, g, 12, 5);
+  for (const [x, y] of [[300, 240], [336, 262], [366, 292]]) poly([[x - 16, y + 12], [x + 8, y - 20], [x + 20, y + 22]], "#ef9a4c", 6);
+});
+const bronto = () => sprite(() => {
+  const b = "#5fb6c9";
+  for (const x of [216, 262, 336, 380]) { line(x, 380, x, 466, b, 38, 8); rect(x - 24, 456, 48, 34, 12, b, 7); }
+  paint(() => { c.moveTo(360, 320); c.quadraticCurveTo(460, 340, 496, 420); c.quadraticCurveTo(420, 400, 356, 400); c.closePath(); }, b, 320, 420, 8);
+  stroke(b, 58, () => { c.moveTo(226, 340); c.quadraticCurveTo(140, 300, 136, 120); }, 8);
+  oval(296, 356, 118, 78, b, 8); oval(122, 108, 60, 42, b, 8);
+  oval(112, 96, 12, 14, INK, 0); oval(115, 92, 4, 4, "#ffffff", 0); stroke(INK, 6, () => c.arc(92, 118, 20, 0.4, 2.2));
+  for (const [x, y, r] of [[270, 320, 22], [330, 340, 27], [370, 374, 15], [262, 384, 14]]) oval(x, y, r, r * 0.8, mix(b, -0.2), 0);
+});
+const volcano = () => sprite(() => {
+  for (const [x, y, r] of [[256, 70, 52], [196, 96, 38], [322, 92, 42], [270, 130, 40]]) oval(x, y, r, r * 0.85, "#d8dbe6", 7);
+  poly([[16, 490], [188, 190], [324, 190], [496, 490]], "#8a5a4a", 8);
+  poly([[188, 190], [324, 190], [356, 246], [330, 300], [306, 240], [278, 340], [250, 236], [218, 290], [196, 240], [160, 240]], "#ff6a2b", 7);
+  line(210, 210, 300, 210, "#ffd21f", 14);
+  for (const [x, y] of [[70, 480], [440, 480]]) bush(x, y - 20, 0.5);
+});
+const nest = () => sprite(() => {
+  for (const [ex, ey] of [[40, 250], [110, 170], [400, 170], [480, 260]]) { stroke("#2f8f45", 18, () => { c.moveTo(256, 470); c.quadraticCurveTo((ex + 256) / 2, ey - 60, ex, ey); }, 5); for (let t = 0.35; t < 1; t += 0.2) { const x = (1 - t) * (1 - t) * 256 + 2 * t * (1 - t) * (ex + 256) / 2 + t * t * ex, y = (1 - t) * (1 - t) * 470 + 2 * t * (1 - t) * (ey - 60) + t * t * ey; oval(x, y + 20, 11, 26, "#47ad40", 4, 0.4); } }
+  oval(256, 440, 170, 50, "#a8703f", 8);
+  for (const [x, y] of [[190, 390], [320, 392], [256, 370]]) { oval(x, y, 48, 64, "#fff3da", 8); oval(x - 14, y - 16, 9, 11, "#8bd45c", 0); oval(x + 16, y + 8, 11, 9, "#8bd45c", 0); }
+  for (let x = 110; x < 410; x += 34) line(x, 452, x + 44, 430, "#8a5a34", 9, 3);
+});
+
+// --- Moon --------------------------------------------------------------------------
+const rocket = () => sprite(() => {
+  poly([[190, 330], [120, 440], [124, 486], [206, 420]], "#ef5350", 8); poly([[322, 330], [392, 440], [388, 486], [306, 420]], "#ef5350", 8);
+  paint(() => { c.moveTo(256, 20); c.quadraticCurveTo(352, 130, 330, 420); c.lineTo(182, 420); c.quadraticCurveTo(160, 130, 256, 20); }, "#eef1f8", 20, 420, 8);
+  paint(() => { c.moveTo(256, 20); c.quadraticCurveTo(300, 66, 318, 130); c.lineTo(194, 130); c.quadraticCurveTo(212, 66, 256, 20); }, "#ef5350", 20, 130, 8);
+  oval(256, 210, 46, 46, "#ffc421", 8); oval(256, 210, 30, 30, "#9fe0ff", 6); rect(214, 420, 84, 34, 8, "#5c6478");
+  poly([[224, 456], [256, 506], [288, 456]], "#ff9a2b", 6);
+});
+const alien = () => sprite(() => {
+  const g = "#8bd45c";
+  oval(256, 462, 140, 28, "#7d8498", 6);
+  for (const x of [222, 290]) line(x, 420, x, 462, g, 30, 7);
+  oval(256, 372, 66, 72, g, 8); line(206, 352, 140, 300, g, 24, 7); line(306, 352, 372, 390, g, 24, 7);
+  for (const [x, ex] of [[206, 166], [306, 346]]) { line(x, 178, ex, 100, g, 10, 5); oval(ex, 94, 18, 18, "#ff6fa3", 6); }
+  oval(256, 240, 110, 90, g, 8);
+  for (const x of [214, 298]) { oval(x, 232, 30, 36, "#ffffff", 6); oval(x, 238, 14, 18, INK, 0); oval(x + 6, 230, 5, 5, "#ffffff", 0); }
+  stroke(INK, 8, () => c.arc(256, 276, 30, 0.4, 2.75));
+});
+const dome = () => sprite(() => {
+  rect(40, 430, 432, 60, 12, "#8f9bb8");
+  paint(() => { c.ellipse(256, 434, 180, 200, 0, Math.PI, 0); c.closePath(); }, "#a8e4ff", 234, 434, 8);
+  for (const k of [60, 124]) stroke("#5c6478", 8, () => c.ellipse(256, 434, k, 200, 0, Math.PI, 0));
+  line(86, 336, 426, 336, "#5c6478", 8); rect(218, 380, 76, 110, 34, "#eef1f8"); oval(256, 420, 20, 20, "#ffc421", 6);
+  line(256, 234, 256, 150, "#5c6478", 9, 4); oval(256, 142, 20, 20, "#ef5350", 6);
+});
+const crater = () => sprite(() => {
+  oval(256, 430, 220, 60, "#aab2c4", 8); oval(256, 420, 140, 34, "#6c7388", 7);
+  for (const [x, y, r] of [[96, 392, 50], [400, 386, 62], [350, 450, 30]]) { oval(x, y, r, r * 0.8, "#c3c9d8", 8); oval(x - r * 0.25, y - r * 0.15, r * 0.22, r * 0.18, "#8f98ae", 0); }
+});
+
+// --- Ocean -------------------------------------------------------------------------
+const coral = () => sprite(() => {
+  const branch = (x, col, h) => { stroke(col, 40, () => { c.moveTo(x, 470); c.lineTo(x, 470 - h); }, 8); for (const [dy, dx] of [[0.45, -62], [0.65, 58], [0.9, -40]]) stroke(col, 28, () => { c.moveTo(x, 470 - h * dy + 30); c.quadraticCurveTo(x + dx, 470 - h * dy + 30, x + dx, 470 - h * dy - 40); }, 7); stroke(col, 38, () => { c.moveTo(x, 466); c.lineTo(x, 470 - h); }); };
+  branch(160, "#ff6f91", 300); branch(340, "#ff9a3c", 240); branch(262, "#b58cf0", 160);
+  oval(256, 470, 190, 30, "#f3cf85", 7);
+});
+const octopus = () => sprite(() => {
+  const o = "#e8629a";
+  for (const [x, ex] of [[170, 60], [206, 140], [250, 240], [300, 370], [340, 452]]) stroke(o, 38, () => { c.moveTo(x, 300); c.bezierCurveTo(x, 420, ex, 380, ex + (ex - 256) * 0.1, 466); }, 8);
+  oval(256, 220, 140, 134, o, 8);
+  for (const x of [204, 308]) { oval(x, 232, 34, 40, "#ffffff", 7); oval(x + 4, 240, 15, 19, INK, 0); oval(x + 10, 232, 6, 6, "#ffffff", 0); }
+  stroke(INK, 8, () => c.arc(256, 278, 30, 0.5, 2.65));
+  for (const [x, y, r] of [[190, 140, 18], [240, 112, 12], [330, 160, 15]]) oval(x, y, r, r, mix(o, 0.3), 0);
+});
+const wreck = () => sprite(() => {
+  line(220, 330, 190, 80, "#8a5a34", 22, 7); poly([[196, 104], [320, 150], [290, 216], [330, 260], [214, 270]], "#e8e4d4", 7);
+  paint(() => { c.moveTo(30, 300); c.quadraticCurveTo(140, 356, 300, 330); c.lineTo(484, 254); c.quadraticCurveTo(470, 430, 360, 470); c.lineTo(110, 476); c.closePath(); }, "#9a6238", 254, 476, 8);
+  for (const y of [374, 420]) line(70, y, 440, y - 22, "#7a4a28", 9);
+  for (const [x, y] of [[150, 396], [226, 402], [302, 390]]) { oval(x, y, 22, 22, "#3a2a1c", 7); }
+  rect(380, 420, 90, 64, 10, "#c98f3a"); line(384, 446, 466, 446, "#ffc421", 10); oval(425, 450, 10, 10, "#ffc421", 4);
+});
+function fish(x, y, k, col, way) { poly([[x - way * 40 * k, y], [x - way * 78 * k, y - 28 * k], [x - way * 78 * k, y + 28 * k]], col, 6); oval(x, y, 48 * k, 32 * k, col, 6); oval(x + way * 20 * k, y - 6 * k, 9 * k, 9 * k, "#ffffff", 4); oval(x + way * 22 * k, y - 6 * k, 4 * k, 5 * k, INK, 0); }
+const seaweed = () => sprite(() => {
+  for (const [x, h, col] of [[190, 300, "#2f9e5a"], [250, 390, "#3fb356"], [320, 260, "#2f9e5a"]]) stroke(col, 30, () => { c.moveTo(x, 480); c.bezierCurveTo(x - 60, 480 - h * 0.35, x + 60, 480 - h * 0.65, x - 10, 480 - h); }, 7);
+  fish(120, 190, 1, "#ffc421", 1); fish(380, 120, 0.9, "#ff7a45", -1); fish(390, 300, 0.75, "#5fc8f0", -1);
+});
+
+// --- Candy -------------------------------------------------------------------------
+const lolly = () => sprite(() => {
+  line(256, 486, 256, 250, "#ffffff", 30, 8);
+  oval(256, 180, 150, 150, "#ff5a8a", 8);
+  stroke("#ffffff", 28, () => { for (let a = 0; a < 15; a += 0.15) { const r = a * 8.6; const x = 256 + Math.cos(a) * r, y = 180 + Math.sin(a) * r; a ? c.lineTo(x, y) : c.moveTo(x, y); } });
+  poly([[250, 356], [190, 326], [196, 392]], "#5fc8f0", 6); poly([[262, 356], [322, 326], [316, 392]], "#5fc8f0", 6); oval(256, 356, 18, 18, "#5fc8f0", 6);
+});
+const ginger = () => sprite(() => {
+  rect(106, 260, 300, 230, 12, "#c07a3c"); poly([[60, 286], [256, 110], [452, 286]], "#8a4a2a", 9);
+  stroke("#ffffff", 22, () => { c.moveTo(68, 280); for (let i = 1; i <= 12; i++) c.quadraticCurveTo(68 + i * 31 - 16, 320, 68 + i * 31, 280); }, 4);
+  line(70, 276, 256, 114, "#ffffff", 20, 4); line(442, 276, 256, 114, "#ffffff", 20, 4);
+  rect(218, 380, 76, 110, 36, "#ff8fc0"); for (const x of [134, 326]) { rect(x, 350, 56, 58, 10, "#9fe0ff", 7); line(x + 28, 350, x + 28, 408, "#ffffff", 6); }
+  for (const [x, col] of [[200, "#ef5350"], [256, "#8bd45c"], [312, "#ffc421"]]) oval(x, 216, 20, 20, col, 6);
+});
+const cupcake = () => sprite(() => {
+  poly([[136, 330], [376, 330], [334, 488], [178, 488]], "#5fc8f0", 8);
+  for (let x = 176; x < 350; x += 42) line(x, 346, x + (256 - x) * 0.18, 474, "#2f8fc4", 10);
+  oval(256, 318, 152, 58, "#ff9ac8", 8); oval(256, 258, 116, 52, "#ffb6d8", 8); oval(256, 202, 74, 44, "#ff9ac8", 8); oval(256, 134, 36, 36, "#ef5350", 7);
+  for (const [x, y, col] of [[170, 312, "#ffe14d"], [330, 308, "#8bd45c"], [230, 262, "#5fc8f0"], [300, 250, "#ffffff"], [260, 208, "#ffe14d"]]) line(x, y, x + 18, y - 8, col, 11, 3);
+});
+const canes = () => sprite(() => {
+  for (const [x, w] of [[170, 1], [342, -1]]) {
+    const path = () => { c.moveTo(x, 486); c.lineTo(x, 170); c.arc(x + w * 60, 170, 60, w > 0 ? Math.PI : 0, w > 0 ? 0 : Math.PI, w < 0); };
+    stroke("#ffffff", 44, path, 8); c.setLineDash([30, 30]); c.lineCap = "butt"; stroke("#ef5350", 44, path); c.setLineDash([]); c.lineCap = "round";
+  }
+});
+
+// --- Winter ------------------------------------------------------------------------
+const snowman = () => sprite(() => {
+  const w = "#f4f8ff";
+  oval(256, 396, 114, 94, w, 8); oval(256, 268, 84, 76, w, 8); oval(256, 162, 64, 60, w, 8);
+  rect(196, 98, 120, 18, 6, "#3b4660"); rect(218, 30, 76, 74, 8, "#3b4660"); line(222, 86, 290, 86, "#ef5350", 12);
+  for (const x of [234, 280]) oval(x, 150, 8, 10, INK, 0);
+  poly([[256, 166], [322, 182], [256, 188]], "#ff8a2b", 5); line(196, 214, 316, 214, "#ef5350", 26, 6); line(298, 220, 318, 300, "#ef5350", 24, 6);
+  for (const y of [262, 296]) oval(256, y, 9, 9, INK, 0);
+  line(180, 268, 88, 220, "#7a4a33", 10, 4); line(334, 268, 424, 230, "#7a4a33", 10, 4);
+});
+const pine = () => sprite(() => {
+  rect(232, 420, 48, 70, 8, "#8a5a34");
+  for (const [y, w] of [[440, 190], [340, 160], [244, 128], [160, 96]]) { poly([[256 - w, y], [256, y - 140], [256 + w, y]], "#2f8f5a", 8); stroke("#f4f8ff", 20, () => { c.moveTo(256 - w * 0.4, y - 84); c.quadraticCurveTo(256, y - 56, 256 + w * 0.4, y - 84); }); }
+  oval(256, 22, 18, 18, "#ffc421", 6);
+});
+const igloo = () => sprite(() => {
+  paint(() => { c.ellipse(236, 478, 200, 210, 0, Math.PI, 0); c.closePath(); }, "#e8f4ff", 268, 478, 9);
+  for (const y of [340, 408]) { const k = Math.sqrt(1 - ((478 - y) / 210) ** 2) * 200; line(236 - k, y, 236 + k, y, "#9cc4e4", 8); }
+  for (const [x, y0, y1] of [[236, 272, 340], [150, 340, 408], [320, 340, 408], [96, 408, 474], [236, 408, 474]]) line(x, y0, x, y1, "#9cc4e4", 8);
+  paint(() => { c.ellipse(390, 480, 88, 112, 0, Math.PI, 0); c.closePath(); }, "#d4ebff", 368, 480, 8);
+  paint(() => { c.ellipse(396, 482, 48, 70, 0, Math.PI, 0); c.closePath(); }, "#2d4a6a", 412, 482, 7);
+});
+const penguin = () => sprite(() => {
+  oval(256, 472, 130, 22, "#e8f4ff", 6);
+  for (const x of [218, 294]) oval(x, 464, 38, 18, "#ff9a2b", 7);
+  oval(140, 340, 30, 84, "#2d3a5a", 8, 0.45); oval(372, 340, 30, 84, "#2d3a5a", 8, -0.45);
+  oval(256, 312, 112, 156, "#2d3a5a", 8); oval(256, 342, 74, 114, "#ffffff", 0);
+  for (const x of [220, 292]) { oval(x, 232, 24, 28, "#ffffff", 5); oval(x, 236, 11, 14, INK, 0); oval(x + 4, 230, 4, 4, "#ffffff", 0); }
+  poly([[228, 270], [284, 270], [256, 306]], "#ff9a2b", 6); line(164, 318, 348, 318, "#ef5350", 28, 6);
 });
 
 // --- the mock: a camera behind the herd ---------------------------------------------
@@ -253,12 +412,25 @@ const PLACES = [
     big: [vines, temple, vines, monkey], small: [leaves], verge: { col: "#2f7d32", to: 24 }, jungle: true },
   { name: "Egypt", sky: "#ffd9a0", far: "#e9b978", near: "#d99a5a", ground: "#f4cd7c", stripe: "#eec470", road: "#d9c199", road2: "#cfb58b",
     big: [pyramid, camel, sphinx, obelisk], small: [obelisk], verge: { col: "#c99a52", to: 22 } },
+  { name: "Dinosaurs", sky: "#ffc48a", far: "#b98a9a", near: "#6a8a5a", ground: "#79a84a", stripe: "#70a042", road: "#a8805a", road2: "#9c754f",
+    big: [rex, volcano, bronto, nest], small: [nest], verge: { col: "#6f8f3f", to: 23 } },
+  { name: "Moon", sky: "#0d1030", low: "#3a3f78", far: "#5a6082", near: "#767d98", ground: "#b4bacb", stripe: "#a9afc1", road: "#d9dde8", road2: "#cdd2df",
+    big: [rocket, dome, alien, crater], small: [crater], stars: true },
+  { name: "Ocean", sky: "#0f6fb5", low: "#4fd0e0", far: "#2f8fb0", near: "#1f7090", ground: "#e9d49a", stripe: "#e0ca8c", road: "#f6e6b8", road2: "#eddcaa",
+    big: [coral, octopus, wreck, seaweed], small: [coral], bubbles: true },
+  { name: "Candy", sky: "#ffc4e0", far: "#c9a0f0", near: "#ff8fc0", ground: "#a8e8c0", stripe: "#9de0b6", road: "#fff0d0", road2: "#ffe6bd",
+    big: [lolly, ginger, cupcake, canes], small: [cupcake], verge: { col: "#ff9ac8", to: 22 } },
+  { name: "Winter", sky: "#9cc8f0", far: "#c4dcf4", near: "#9fc0e4", ground: "#eef6ff", stripe: "#e2eefc", road: "#c9dcf0", road2: "#bcd2ea",
+    big: [pine, snowman, igloo, penguin], small: [pine] },
 ];
 
 function place(p) {
-  const g = screen.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, p.sky); g.addColorStop(1, "#d8f2fb");
+  const g = screen.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, p.sky); g.addColorStop(1, p.low || "#d8f2fb");
   screen.fillStyle = g; screen.fillRect(0, 0, W, H);
-  cloud(150, 60, 1); cloud(520, 40, 0.8); cloud(700, 95, 0.6);
+  const dot = (x, y, r, col, ring) => { screen.beginPath(); screen.arc(x, y, r, 0, 7); if (col) { screen.fillStyle = col; screen.fill(); } if (ring) { screen.strokeStyle = ring; screen.lineWidth = 2; screen.stroke(); } };
+  if (p.stars) { for (let i = 0; i < 60; i++) dot(i * 137 % W, i * 53 % HOR, 1 + i % 3 * 0.6, "#ffffff"); dot(620, 66, 44, "#4fa8f0", INK); dot(604, 52, 16, "#6cc644"); dot(636, 80, 20, "#6cc644"); }
+  else if (p.bubbles) { for (let i = 0; i < 26; i++) dot(i * 211 % W, i * 71 % (HOR + 120), 3 + i % 4 * 3, null, "rgba(255,255,255,.75)"); }
+  else { cloud(150, 60, 1); cloud(520, 40, 0.8); cloud(700, 95, 0.6); }
   ridge(p.far, HOR - 8, 62, 210, 1); ridge(p.near, HOR + 6, 38, 150, 3);
   screen.fillStyle = p.ground; screen.fillRect(0, HOR, W, H - HOR);
   for (let z = 22; z < 800; z += 48) quad(-900, 900, z, z + 24, p.stripe);
@@ -284,11 +456,12 @@ function place(p) {
   screen.fillStyle = "#1d2433"; screen.font = "bold 30px Arial"; screen.textAlign = "left";
   screen.lineWidth = 7; screen.strokeStyle = INK; screen.strokeText(p.name, 16, H - 18); screen.fillStyle = "#fff"; screen.fillText(p.name, 16, H - 18);
 }
-PLACES.forEach((p, i) => { screen.save(); screen.translate((i % 2) * 800, Math.floor(i / 2) * 550); screen.beginPath(); screen.rect(0, 0, W, H); screen.clip(); place(p); screen.restore(); });
+const more = new URLSearchParams(location.search).has("more");
+(more ? PLACES.slice(5) : PLACES.slice(0, 6)).forEach((p, i) => { screen.save(); screen.translate((i % 2) * 800, Math.floor(i / 2) * 550); screen.beginPath(); screen.rect(0, 0, W, H); screen.clip(); place(p); screen.restore(); });
 screen.fillStyle = INK; screen.fillRect(798, 0, 4, 1650); for (const y of [548, 1098]) screen.fillRect(0, y, 1600, 4);
 
 // ?atlas=N: only the four drawings of place N, as one 1024 px picture (assets/ui/scenery_*.png)
-const ATLASES = [[giraffe, leafy, kiosk, shrub], [shop, tall, cottage, lamp], [containers, ship, crane, lighthouse], [palm, umbrella, tower, castle], [vines, leaves, temple, monkey], [pyramid, camel, sphinx, obelisk]];
+const ATLASES = [[giraffe, leafy, kiosk, shrub], [shop, tall, cottage, lamp], [containers, ship, crane, lighthouse], [palm, umbrella, tower, castle], [vines, leaves, temple, monkey], [pyramid, camel, sphinx, obelisk], [rex, volcano, bronto, nest], [rocket, dome, alien, crater], [coral, octopus, wreck, seaweed], [lolly, ginger, cupcake, canes], [snowman, pine, igloo, penguin]];
 const wanted = new URLSearchParams(location.search).get("atlas");
 if (wanted !== null) {
   const a = document.getElementById("a"); a.width = a.height = 1024;

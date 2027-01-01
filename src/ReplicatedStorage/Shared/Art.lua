@@ -118,7 +118,7 @@ Art.SceneryAtlas = {
 	Harbor = "rbxassetid://70383644842967",
 	Beach = "rbxassetid://105831883621472",
 	Jungle = "rbxassetid://137488271192325",
-	Egypt = "rbxassetid://93812966088210",
+	Egypt = "rbxassetid://78677368007257",
 }
 local SCENERY = {
 	Giraffe = { "Zoo", 0 }, AppleTree = { "Zoo", 1 }, Kiosk = { "Zoo", 2 }, Shrub = { "Zoo", 3 },
