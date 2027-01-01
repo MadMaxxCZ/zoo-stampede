@@ -141,6 +141,7 @@ V prototypu to není, tam je zvíře prostě zlaté.
 | Kdy | Co nově **dělá** |
 | --- | --- |
 | **2. den** | **Cesta dne.** Každý den jiná, pro všechny stejná, a na 80 % čeká zvíře, které je jen dnes. Počet pokusů bez omezení, do půlnoci UTC. Zdi se počítají podle síly tvého stáda, takže ji dá nováček i zkušený |
+| **Změna 1. 1. 2027** | Max: džungle, dinosauři a další místa jsou cesty za pláží v prvním světě, ne druhý svět s vlastními penězi |
 | **7. den** | **Druhý svět, džungle s dinosaury.** Za stádem běží tyranosaurus. Kdo se u klece zdrží, toho dožene. Poprvé tedy rozhoduje čas, ne jen síla |
 | **14. den** | **Vůdce stáda.** Jedno zvíře z ostrova běží v čele a něco umí: koza přeskočí první zeď, slepice snese během cesty další slepice, slon rozbije první klec zadarmo. Na různé cesty se hodí různý |
 | **30. den** | **Nekonečná cesta.** Zdi rostou pořád, konec nemá, na tabuli jsou stáda, která došla nejdál. Vedle toho album: každé zvíře obyčejné, zlaté a duhové |

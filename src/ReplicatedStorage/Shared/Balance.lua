@@ -47,13 +47,15 @@ Balance.Help = { After = 3, Step = 0.05, Max = 0.25 }
 Balance.Island = { PerMinute = 0.4, OfflineShare = 0.1, OfflineHours = 8 }
 
 -- Stars ----------------------------------------------------------------------------
--- After the four tracks they come again with one more star, up to Most. Level after level
+-- The first From tracks are played as written. Every level after them (the further tracks
+-- and all tracks again with one more star, up to Most) is grown: level after level
 -- the walls grow Wall times and the pay Pay times; the numbers in gates and in cages grow
 -- by the walls' growth to the power of Gate. A win never paid before gives Gems, the
--- golden animal brought along SpecialGems more. Ease evens out the four places: their walls
--- are multiplied by it from the second star on.
-Balance.Stars = { Most = 5, Wall = 3.8, Pay = 1.55, Gate = 0.59, Gems = 10, SpecialGems = 5,
-	Ease = { 1.73, 1.64, 3.45, 3.13 } }
+-- golden animal brought along SpecialGems more. Ease evens out the places: the grown walls
+-- of a track are multiplied by its number.
+Balance.Stars = { From = 4, Most = 5, Wall = 3.69, Pay = 1.55, Gate = 0.59, Gems = 10, SpecialGems = 5,
+	Ease = { 1.32, 1.09, 2.56, 2.23,
+		1.71, 1.46, 1.35, 1.24, 1.26, 1.17, 1.2 } }
 
 -- The garden -----------------------------------------------------------------------
 -- Parts open one after another, when OpenAfter levels were bought in the one before.
@@ -137,6 +139,99 @@ Balance.Tracks = {
 		{ At = 72, Wall = 3300 },
 		{ At = 78, Cage = 1400000, Side = -1, Inside = add("Elephant", 110) },
 		{ At = 85, Gate = { DOUBLE, add("Elephant", 240) } },
+		{ At = 100, Wall = 9800 },
+	} },
+	-- The tracks after the beach have its sizes: their walls, cages, gates and pay are grown
+	-- by their place in the row (Rules.trackFor), so only the shape matters here
+	{ Id = "Jungle", Name = "The Jungle", Special = "Hen", Pay = 10850, WallScale = 1200, Events = {
+		{ At = 9, Gate = { add("Rhino", 130), DOUBLE } },
+		{ At = 22, Wall = 130 },
+		{ At = 29, Cage = 230000, Side = -1, Inside = add("Elephant", 35) },
+		{ At = 36, Gate = { add("Elephant", 70), DOUBLE } },
+		{ At = 47, Wall = 950 },
+		{ At = 54, Cage = 660000, Side = 1, Special = true },
+		{ At = 60, Gate = { DOUBLE, add("Elephant", 130) } },
+		{ At = 72, Wall = 3300 },
+		{ At = 78, Cage = 1400000, Side = 1, Inside = add("Elephant", 110) },
+		{ At = 85, Gate = { add("Elephant", 230), DOUBLE } },
+		{ At = 100, Wall = 9800 },
+	} },
+	{ Id = "Dino", Name = "Dino Valley", Special = "Rhino", Pay = 16818, WallScale = 1200, Events = {
+		{ At = 9, Gate = { DOUBLE, add("Elephant", 40) } },
+		{ At = 22, Wall = 130 },
+		{ At = 29, Cage = 230000, Side = 1, Inside = add("Elephant", 35) },
+		{ At = 36, Gate = { add("Rhino", 210), DOUBLE } },
+		{ At = 47, Wall = 950 },
+		{ At = 54, Cage = 660000, Side = 1, Special = true },
+		{ At = 60, Gate = { add("Elephant", 125), DOUBLE } },
+		{ At = 72, Wall = 3300 },
+		{ At = 78, Cage = 1400000, Side = -1, Inside = add("Elephant", 110) },
+		{ At = 85, Gate = { DOUBLE, add("Elephant", 250) } },
+		{ At = 100, Wall = 9800 },
+	} },
+	{ Id = "Egypt", Name = "Egypt", Special = "Goat", Pay = 26067, WallScale = 1200, Events = {
+		{ At = 9, Gate = { DOUBLE, add("Rhino", 115) } },
+		{ At = 22, Wall = 130 },
+		{ At = 29, Cage = 230000, Side = -1, Inside = add("Elephant", 35) },
+		{ At = 36, Gate = { DOUBLE, add("Elephant", 80) } },
+		{ At = 47, Wall = 950 },
+		{ At = 54, Cage = 660000, Side = -1, Special = true },
+		{ At = 60, Gate = { add("Elephant", 115), DOUBLE } },
+		{ At = 72, Wall = 3300 },
+		{ At = 78, Cage = 1400000, Side = 1, Inside = add("Elephant", 110) },
+		{ At = 85, Gate = { DOUBLE, add("Rhino", 700) } },
+		{ At = 100, Wall = 9800 },
+	} },
+	{ Id = "Ocean", Name = "The Ocean", Special = "Cow", Pay = 40404, WallScale = 1200, Events = {
+		{ At = 9, Gate = { add("Elephant", 45), DOUBLE } },
+		{ At = 22, Wall = 130 },
+		{ At = 29, Cage = 230000, Side = 1, Inside = add("Elephant", 35) },
+		{ At = 36, Gate = { DOUBLE, add("Rhino", 200) } },
+		{ At = 47, Wall = 950 },
+		{ At = 54, Cage = 660000, Side = -1, Special = true },
+		{ At = 60, Gate = { DOUBLE, add("Elephant", 120) } },
+		{ At = 72, Wall = 3300 },
+		{ At = 78, Cage = 1400000, Side = -1, Inside = add("Elephant", 110) },
+		{ At = 85, Gate = { add("Elephant", 240), DOUBLE } },
+		{ At = 100, Wall = 9800 },
+	} },
+	{ Id = "Winter", Name = "The Snow", Special = "Elephant", Pay = 62626, WallScale = 1200, Events = {
+		{ At = 9, Gate = { add("Rhino", 120), DOUBLE } },
+		{ At = 22, Wall = 130 },
+		{ At = 29, Cage = 230000, Side = -1, Inside = add("Elephant", 35) },
+		{ At = 36, Gate = { DOUBLE, add("Elephant", 76) } },
+		{ At = 47, Wall = 950 },
+		{ At = 54, Cage = 660000, Side = 1, Special = true },
+		{ At = 60, Gate = { DOUBLE, add("Rhino", 340) } },
+		{ At = 72, Wall = 3300 },
+		{ At = 78, Cage = 1400000, Side = -1, Inside = add("Elephant", 110) },
+		{ At = 85, Gate = { DOUBLE, add("Elephant", 260) } },
+		{ At = 100, Wall = 9800 },
+	} },
+	{ Id = "Candy", Name = "Candy Land", Special = "Hen", Pay = 97071, WallScale = 1200, Events = {
+		{ At = 9, Gate = { DOUBLE, add("Elephant", 44) } },
+		{ At = 22, Wall = 130 },
+		{ At = 29, Cage = 230000, Side = 1, Inside = add("Elephant", 35) },
+		{ At = 36, Gate = { add("Elephant", 72), DOUBLE } },
+		{ At = 47, Wall = 950 },
+		{ At = 54, Cage = 660000, Side = -1, Special = true },
+		{ At = 60, Gate = { add("Rhino", 330), DOUBLE } },
+		{ At = 72, Wall = 3300 },
+		{ At = 78, Cage = 1400000, Side = 1, Inside = add("Elephant", 110) },
+		{ At = 85, Gate = { DOUBLE, add("Elephant", 240) } },
+		{ At = 100, Wall = 9800 },
+	} },
+	{ Id = "Moon", Name = "The Moon", Special = "Elephant", Pay = 150460, WallScale = 1200, Events = {
+		{ At = 9, Gate = { DOUBLE, add("Rhino", 125) } },
+		{ At = 22, Wall = 130 },
+		{ At = 29, Cage = 230000, Side = -1, Inside = add("Elephant", 35) },
+		{ At = 36, Gate = { add("Elephant", 78), DOUBLE } },
+		{ At = 47, Wall = 950 },
+		{ At = 54, Cage = 660000, Side = -1, Special = true },
+		{ At = 60, Gate = { DOUBLE, add("Elephant", 122) } },
+		{ At = 72, Wall = 3300 },
+		{ At = 78, Cage = 1400000, Side = -1, Inside = add("Elephant", 110) },
+		{ At = 85, Gate = { add("Elephant", 260), DOUBLE } },
 		{ At = 100, Wall = 9800 },
 	} },
 }

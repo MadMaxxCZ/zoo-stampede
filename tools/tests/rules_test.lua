@@ -134,7 +134,7 @@ for level = 2, Rules.levels() do
 	ok(last(here) > last(before), "the last wall grows at level " .. level)
 	ok(here.Pay > before.Pay, "pay grows at level " .. level)
 end
-ok(Rules.trackName(1) == "The Zoo" and Rules.trackName(5) == "The Zoo ★2", "names")
+ok(Rules.trackName(1) == "The Zoo" and Rules.trackName(5) == "The Jungle" and Rules.trackName(#Balance.Tracks + 1) == "The Zoo ★2", "names")
 ok(zoo.Events[1].Gate[1].Count == 4, "scaling does not touch the table")
 for _, track in Balance.Tracks do
 	ok(type(track.Name) == "string", track.Id .. " has a name for the card")

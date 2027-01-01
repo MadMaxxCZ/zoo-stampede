@@ -59,7 +59,7 @@ Kód a texty ve hře anglicky, s Maxem česky.
 | Česky | Ve hře a v kódu |
 | --- | --- |
 | Stádo, rohy, peníze (tři vylepšení) | Herd, Horns, Money |
-| Cesta (Zoo, město, přístav, pláž) | Track (The Zoo, The Town, The Harbor, The Beach) |
+| Cesta (11: zoo, město, přístav, pláž, džungle, dinosauři, Egypt, oceán, sníh, cukrová země, Měsíc) | Track (Id v `Balance.Tracks`) |
 | Jeden pokus | Run |
 | Brána, klec, zeď | Gate, Cage, Wall |
 | Zlaté zvíře v kleci | Special (ve hře SAVE ME!) |

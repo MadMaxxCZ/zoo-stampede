@@ -119,6 +119,11 @@ Art.SceneryAtlas = {
 	Beach = "rbxassetid://105831883621472",
 	Jungle = "rbxassetid://137488271192325",
 	Egypt = "rbxassetid://78677368007257",
+	Dino = "rbxassetid://93275776724892",
+	Moon = "rbxassetid://78796144029141",
+	Ocean = "rbxassetid://121473118303603",
+	Candy = "rbxassetid://99948097701708",
+	Winter = "rbxassetid://133057873190256",
 }
 local SCENERY = {
 	Giraffe = { "Zoo", 0 }, AppleTree = { "Zoo", 1 }, Kiosk = { "Zoo", 2 }, Shrub = { "Zoo", 3 },
@@ -127,6 +132,11 @@ local SCENERY = {
 	Palm = { "Beach", 0 }, Umbrella = { "Beach", 1 }, Tower = { "Beach", 2 }, Castle = { "Beach", 3 },
 	Vines = { "Jungle", 0 }, Leaves = { "Jungle", 1 }, Temple = { "Jungle", 2 }, Monkey = { "Jungle", 3 },
 	Pyramid = { "Egypt", 0 }, Camel = { "Egypt", 1 }, Sphinx = { "Egypt", 2 }, Obelisk = { "Egypt", 3 },
+	Rex = { "Dino", 0 }, Volcano = { "Dino", 1 }, Bronto = { "Dino", 2 }, Nest = { "Dino", 3 },
+	Rocket = { "Moon", 0 }, Dome = { "Moon", 1 }, Alien = { "Moon", 2 }, Crater = { "Moon", 3 },
+	Coral = { "Ocean", 0 }, Octopus = { "Ocean", 1 }, Wreck = { "Ocean", 2 }, Seaweed = { "Ocean", 3 },
+	Lolly = { "Candy", 0 }, Gingerbread = { "Candy", 1 }, Cupcake = { "Candy", 2 }, Canes = { "Candy", 3 },
+	Snowman = { "Winter", 0 }, Pine = { "Winter", 1 }, Igloo = { "Winter", 2 }, Penguin = { "Winter", 3 },
 }
 
 -- One of them standing at the origin, `size` studs high: move it by its position

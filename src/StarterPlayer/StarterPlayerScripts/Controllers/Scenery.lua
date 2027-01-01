@@ -50,6 +50,31 @@ local PLACES = {
 		small = { "Obelisk", x = 23, size = 9 }, back = true,
 		strips = { { 18, 22, "Verge" } },
 	},
+	Dino = {
+		big = { { "Rex" }, { "Volcano" }, { "Bronto" }, { "Nest" } }, x = 33, spread = 9, size = 22,
+		small = { "Nest", x = 23, size = 8 }, back = true,
+		strips = { { 18, 23, "Verge" } },
+	},
+	Moon = {
+		big = { { "Rocket" }, { "Dome" }, { "Alien" }, { "Crater" } }, x = 31, spread = 9, size = 20,
+		small = { "Crater", x = 23, size = 7 }, back = true,
+		strips = {},
+	},
+	Ocean = {
+		big = { { "Coral" }, { "Octopus" }, { "Wreck" }, { "Seaweed" } }, x = 31, spread = 9, size = 20,
+		small = { "Coral", x = 23, size = 7 }, back = true,
+		strips = {},
+	},
+	Candy = {
+		big = { { "Lolly" }, { "Gingerbread" }, { "Cupcake" }, { "Canes" } }, x = 31, spread = 9, size = 20,
+		small = { "Cupcake", x = 23, size = 7 }, back = true,
+		strips = { { 18, 22, "Verge" } },
+	},
+	Winter = {
+		big = { { "Pine" }, { "Snowman" }, { "Igloo" }, { "Penguin" } }, x = 31, spread = 9, size = 20,
+		small = { "Pine", x = 23, size = 8 }, back = true,
+		strips = {},
+	},
 }
 
 local folder

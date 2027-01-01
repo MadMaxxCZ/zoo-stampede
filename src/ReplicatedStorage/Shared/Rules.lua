@@ -150,22 +150,22 @@ local function nice(x)
 	return math.round(x / k) * k
 end
 
--- The track of a level. The first star is the table in Balance as it is; from the second
--- star on the same places come again with walls, cages, gates and pay grown.
+-- The track of a level. The first Stars.From levels are the tables in Balance as they are;
+-- every later level has its walls, cages, gates and pay grown.
 function Rules.trackFor(level)
 	local number, star = Rules.split(level)
 	local base = Balance.Tracks[number]
 	local track = table.clone(base)
 	track.Level, track.Star = level, star
-	if star == 1 then
+	local stars = Balance.Stars
+	if level <= stars.From then
 		return track
 	end
-	local stars = Balance.Stars
-	local beach = Balance.Tracks[#Balance.Tracks]
+	local beach = Balance.Tracks[stars.From]
 	local function lastWall(t)
 		return t.Events[#t.Events].Wall * t.WallScale
 	end
-	local further = level - #Balance.Tracks
+	local further = level - stars.From
 	local times = lastWall(beach) * stars.Wall ^ further / lastWall(base)
 	local counts = times ^ stars.Gate
 	local function grown(what)
@@ -401,7 +401,7 @@ end
 -- Numbers on walls and cards: 7.2 -> "8", 1940 -> "2K"
 function Rules.format(number)
 	local value = math.ceil(number - 1e-6) + 0 -- no "-0"
-	local units = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
+	local units = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td" }
 	local unit = 1
 	while unit < #units and value >= 999.5 * 1000 ^ (unit - 1) do
 		unit += 1

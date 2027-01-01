@@ -1,5 +1,6 @@
 -- Gates, cages and walls of the player's own lane, built on this client so that every player
 -- breaks his own walls. Numbers come from Shared/Balance through Rules.
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -179,6 +180,25 @@ end
 
 local horizon
 
+local daySky -- the server's sky, put away while it is night
+
+local function sky(look)
+	local night = look.Night == true
+	daySky = daySky or Lighting:FindFirstChildOfClass("Sky")
+	if daySky then
+		-- without it Roblox draws its own sky, at midnight one full of stars
+		daySky.Parent = if night then nil else Lighting
+	end
+	Lighting.ClockTime = if night then 0 else 12
+	for _, thing in horizon:GetChildren() do
+		if thing.Name == "Sun" then
+			thing.Transparency = if look.NoClouds then 1 else thing:GetAttribute("Seen")
+		elseif thing.Name == "Cloud" then
+			thing.Art.Enabled = not look.NoClouds
+		end
+	end
+end
+
 -- the way and the far hills in the colours of the track
 local function paint(look)
 	for _, list in { workspace:WaitForChild("Map"):WaitForChild("Way"):GetChildren(), horizon:GetChildren() } do
@@ -196,6 +216,7 @@ function Course.build(track, lane)
 	local look = Looks[track.Id]
 	wood = look.Wall
 	paint(look)
+	sky(look)
 	Scenery.build(track)
 	laneX = Layout.laneX(lane)
 	for i, event in track.Events do
@@ -345,6 +366,8 @@ local function buildHorizon()
 		sun.Shape = Enum.PartType.Cylinder
 		sun.CFrame *= CFrame.Angles(0, math.pi / 2, 0)
 		sun.Transparency = disc[2]
+		sun.Name = "Sun"
+		sun:SetAttribute("Seen", disc[2])
 	end
 	for _, cloud in { { -270, 205, 120 }, { 130, 235, 170 }, { 340, 150, 100 }, { -80, 290, 90 } } do
 		local puff = Art.sprite("Cloud", cloud[3])
