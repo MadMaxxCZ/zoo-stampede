@@ -37,11 +37,12 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 - 31. 12. 2026: **kulisy cest** (`Controllers/Scenery`, staví klient): Zoo stromy a klece, město domky, přístav kontejnery na molech a loďky, pláž palmy a slunečníky. Stromy podél cesty už nestaví server. V Play na počítači prohlédnuté všechny čtyři z lobby, bez chyb v konzoli. **Neprohlédnuté za běhu a na telefonu** (město má přes 700 dílků).
 - 31. 12. 2026: zahrádky hlubší (24 → 32), kruh o 8 studů dál a o něco užší, v zahrádce až 8 zvířat místo 5 (podle stáda). V Play zatím neprohlédnuto, telefon s 20 zahrádkami neměřen.
 - 1. 1. 2027: **za co jsou peníze** (krok 1 z návrhu postupu): u proražené zdi vyskočí `+$`, na kartě jsou řádky (`Rules.receipt`), které dají přesně vyplacenou částku. Nové kontroly (328) prošly ve Studiu, v Play na počítači viděná prohra a výhra v Zoo. Neprohlédnuté: řádek `MONEY sign`, telefon. Částky od 1 000 výš se zkracují (`1.4K`), takže součet řádků pak sedí jen přibližně na pohled.
+- 1. 1. 2027: **brány a klece se dají opravdu volit** (krok 2 z návrhu): v Town, Harbor a Beach je `x2` lepší ve 46 až 62 % bran a klec stojí 23 až 33 % stáda (dřív 0 % a `x2` skoro vždy). Zoo beze změny. Zdi v Town zhruba poloviční (první 24 místo 47). Celý test v Lune prošel (2662), robot: 23 až 27 pokusů. Děti to nehrály. Nárazy po skupinách (potřeba před hvězdami) nepostavené.
 
 ## Netestované
 
-- **Cesty:** výhra ve městě, přístavu a na pláži, opakování pláže, zlatá kráva, nosorožec a slon v zahrádce, dva hráči na různých cestách. Celý `rules_test.lua` po změně neběžel (není `lune`), ve Studiu prošly jen nové kontroly.
-- **Lobby:** dva a víc hráčů (cizí stáda a zahrádky), 20 hráčů, telefon (dotyk, výška obrazovky, snímky), otáčení kamerou, klávesa E u cedule, přeběh stáda do zahrádky po výhře (kamera), respawn během běhu. `rules_test.lua` po změně `PlayersPerServer` neběžel (na počítači není `lune`).
+- **Cesty:** výhra ve městě, přístavu a na pláži, opakování pláže, zlatá kráva, nosorožec a slon v zahrádce, dva hráči na různých cestách.
+- **Lobby:** dva a víc hráčů (cizí stáda a zahrádky), 20 hráčů, telefon (dotyk, výška obrazovky, snímky), otáčení kamerou, klávesa E u cedule, přeběh stáda do zahrádky po výhře (kamera), respawn během běhu.
 - **Zvuky poslechem** (v Play se jen načetly), hlasitosti. Slepice a kráva vlastní hlas nemají.
 - Výkon: 54 kreslených zvířat, stromy a rozbití zdi **změřit na telefonu**. Zlaté zvíře v kleci, ostrov a okno po výhře v kresleném vzhledu neprohlédnuté.
 - Atlas se po nahrání poprvé načítal dlouho (byly vidět jen stíny). Ověřit na telefonu, jestli nestojí za `PreloadAsync`.

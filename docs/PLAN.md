@@ -89,17 +89,19 @@ Co na startu **není**: Shop, denní odměna, pozvánka, album. Přijdou po prvn
 | Cesta | Zeď na konci | Zlaté zvíře | Co je na ní nové |
 | --- | --- | --- | --- |
 | **The Zoo** | 84 | koza | brány, první klec |
-| **The Town** | 1,9K | kráva | krávy na startu nestačí, z klece se pustí nosorožci |
-| **The Harbor** | 104K | nosorožec | první sloni, brána `+4` slonů proti `x2` |
-| **The Beach** | 10,8M | slon | obří stádo, poslední zeď před ostrovem |
+| **The Town** | 960 | kráva | krávy na startu nestačí, z klece se pustí nosorožci |
+| **The Harbor** | 99K | nosorožec | první sloni, brána `+4` slonů proti `x2` |
+| **The Beach** | 12M | slon | obří stádo, poslední zeď před ostrovem |
 
 Robot, který hru hraje podle čísel v `Balance` (`lune run tools/sim/robot.luau`):
 
 | Jak vybírá brány | První výhra | Pokusů po cestách | Celkem |
 | --- | --- | --- | --- |
-| vždy správně | 5. pokus | 5, 5, 6, 8 | 24 pokusů, 12 minut |
-| sedm z deseti správně | 5. až 6. | 5, 6, 7, 9 | 27 pokusů, 13 minut |
-| čtyři z deseti správně | 5. až 6. | 6, 7, 8, 10 | 31 pokusů, 15 minut |
+| vždy správně | 5. pokus | 5, 4, 7, 7 | 23 pokusů, 12 minut |
+| sedm z deseti správně | 5. až 6. | 5, 5, 7, 8 | 25 pokusů, 13 minut |
+| čtyři z deseti správně | 5. až 6. | 6, 5, 7, 9 | 26 pokusů, 14 minut |
+
+Od 1. 1. 2027 mají brány a klece čísla tak, aby se v Town, Harbor a Beach opravdu volilo: `x2` je lepší asi v polovině případů a klec stojí čtvrtinu až třetinu stáda.
 
 Děti budou pomalejší, robot nečte a nerozhlíží se. Žádný běh netrvá přes 45 vteřin a z prvních tří pokusů je vždycky na co utratit, obojí hlídá test.
 

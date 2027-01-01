@@ -244,6 +244,8 @@ Každý krok jde zahrát sám. Nejdřív platí 1. brána z plánu: David i Adam
 
 ## 11. Tři otázky pro Maxe a kluky
 
+**Odpovědi (Max, 1. 1. 2027):** v zahrádce pevná místa; čtvrtý svět později; tiché vydání zatím neschválené. Krok 1 a brány a klece z kroku 2 jsou postavené (nárazy po skupinách ne).
+
 1. **Max:** vydat potichu po kroku 7 bez druhého světa, nebo počkat na dinosaury? Doporučuju vydat, ať víme, jestli se lidi vracejí, dřív než postavíme další svět.
 2. **David a Adam:** stačí, když má každá věc v zahrádce své místo, nebo ji chcete stavět, kam se vám líbí? Doporučuju pevná místa.
 3. **David a Adam:** jaký má být čtvrtý svět a co se v něm **dělá** jinak?
