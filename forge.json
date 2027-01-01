@@ -14,6 +14,21 @@
       "name": "DataService",
       "version": "0.4.1",
       "sha256": "6932d08e57769505dcd33cde39ae17d6a66676befcdb72f0fc98e9e0dad09ed1"
+    },
+    "ServerScriptService/Services/AdminService.lua": {
+      "name": "AdminService",
+      "version": "0.1.0",
+      "sha256": "c3056a28f7a47c0a2b3823d628e2f361239bfbd20a205cf0b9996d9d9b438f2f"
+    },
+    "ServerScriptService/Services/AdminRules.lua": {
+      "name": "AdminRules",
+      "version": "0.1.0",
+      "sha256": "1e11c8c1179885fa0ae4ccb509200e50017422fe03ae532fde43016acfd191b9"
+    },
+    "StarterPlayer/StarterPlayerScripts/Controllers/AdminPanel.lua": {
+      "name": "AdminPanel",
+      "version": "0.1.0",
+      "sha256": "e96d87b4cad5790f290df0cda0c71eb6e493cc8ebf1a4968ac93b0736db0f060"
     }
   },
   "stores": [

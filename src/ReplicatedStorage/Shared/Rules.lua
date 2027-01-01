@@ -431,6 +431,106 @@ function Rules.play(track, upgrades, choices, stuck)
 	return { Win = true, Percent = 100, Left = 0, Hard = 0, Special = run.Special, Seconds = seconds, Treasures = treasures }
 end
 
+-- What a careful player would choose at every event: the robot plays with it, the admin
+-- panel measures with it. `wrong` = function that says when he slips
+function Rules.best(track, upgrades, stuck, wrong)
+	wrong = wrong or function() return false end
+	local choices, herd = {}, Rules.startHerd(upgrades.Herd)
+	local strength = Rules.strength(upgrades.Horns, stuck)
+	local plain = strength -- without the cake
+	local function lose(hard) -- the weakest first
+		for _, animal in Balance.Order do
+			if herd[animal] >= 1 and hard > 1e-9 then
+				local count = math.min(math.floor(herd[animal]), math.ceil(hard / (Balance.Power[animal] * strength) - 1e-9))
+				herd[animal] -= count
+				hard -= count * Balance.Power[animal] * strength
+			end
+		end
+		return hard <= 1e-9
+	end
+	for i, event in track.Events do
+		if event.Gate then
+			local best, power = 1, -1
+			for side, what in event.Gate do
+				local try = table.clone(herd)
+				Rules.join(try, what)
+				if Rules.power(try, strength) > power then
+					best, power = side, Rules.power(try, strength)
+				end
+			end
+			choices[i] = if wrong() then 3 - best else best
+			Rules.join(herd, event.Gate[choices[i]])
+		elseif event.Hazard then
+			choices[i] = wrong()
+			if choices[i] then
+				Rules.catch(herd)
+			end
+		elseif event.Crane then
+			choices[i] = not wrong()
+			if choices[i] then
+				Rules.reinforce(herd)
+			end
+		elseif event.Cake then
+			choices[i] = not wrong()
+			if choices[i] then
+				strength = plain * Balance.Cake.Strength
+			end
+		elseif event.Cage then
+			local power = Rules.power(herd, strength)
+			if event.Special then
+				choices[i] = power > event.Cage * 2.2
+			elseif event.Treasure then
+				choices[i] = power > event.Cage * 3
+			else
+				choices[i] = power > event.Cage * 1.05
+					and event.Inside.Count * Balance.Power[event.Inside.Animal] * strength > event.Cage
+			end
+			if choices[i] then
+				lose(event.Cage)
+				strength = plain
+				if event.Inside then
+					Rules.join(herd, event.Inside)
+				end
+			end
+		else
+			if event.Split then
+				local best = if event.Split[1] <= event.Split[2] then 1 else 2
+				choices[i] = if wrong() then 3 - best else best
+			end
+			local held = lose(Rules.hardness(track, event, choices[i]))
+			strength = plain
+			if not held then
+				break
+			end
+		end
+	end
+	return choices
+end
+
+-- The smallest Herd and Horns (both alike) that win a level with the best choices, and the
+-- strongest below it that ends "SO CLOSE!" (nil when no step does). For the admin panel
+function Rules.needed(level)
+	local track = Rules.trackFor(level)
+	local function play(herd, horns)
+		local upgrades = { Herd = herd, Horns = horns, Money = 0 }
+		return Rules.play(track, upgrades, Rules.best(track, upgrades, 0), 0)
+	end
+	local win = 0
+	while win < 600 and not play(win, win).Win do
+		win += 1
+	end
+	local close, most = nil, -1
+	for herd = math.max(0, win - 12), win do
+		for horns = math.max(0, win - 12), win do
+			local result = play(herd, horns)
+			if Rules.close(result) and herd + horns > most then
+				close, most = { Herd = herd, Horns = horns }, herd + horns
+			end
+		end
+	end
+	return { Herd = win, Horns = win }, close
+end
+
 -- Money ---------------------------------------------------------------------------
 
 function Rules.pay(track, percent, moneyLevel, win, bonus, treasures)

@@ -234,6 +234,34 @@ local function buyGarden(player, id)
 	return true
 end
 
+-- for the admin panel: is he on a run, what he owns was changed, take him to his garden
+function GameService.running(player)
+	local session = sessions[player]
+	return session ~= nil and session.run ~= nil
+end
+
+function GameService.changed(player)
+	local session, data = playing(player)
+	if not data then
+		return
+	end
+	session.road = 0
+	player:SetAttribute("Pick", 0)
+	GardenBuilder.items(workspace.Map.Gardens, session.plot, data.garden)
+	DataService.publish(player)
+end
+
+function GameService.toGarden(player)
+	local session = sessions[player]
+	if not session or session.plot == 0 or not player.Character then
+		return false
+	end
+	-- just inside the gate, looking in
+	local home = Layout.plot(session.plot)
+	player.Character:PivotTo(home * CFrame.new(0, 4, 6 - Layout.PlotDeep / 2) * CFrame.Angles(0, math.pi, 0))
+	return true
+end
+
 function GameService.start()
 	local remotes = Instance.new("Folder")
 	remotes.Name = "Remotes"

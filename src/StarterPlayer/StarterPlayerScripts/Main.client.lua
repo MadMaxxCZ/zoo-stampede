@@ -22,6 +22,7 @@ local Hud = require(Controllers:WaitForChild("Hud"))
 local Lobby = require(Controllers:WaitForChild("Lobby"))
 local GardenShop = require(Controllers:WaitForChild("GardenShop"))
 local Paper = require(Controllers:WaitForChild("Paper"))
+local AdminPanel = require(Controllers:WaitForChild("AdminPanel"))
 
 local AFTER = 1.4 -- seconds from the last hit back to the start: time to see the stars
 local CROSSING = 3 -- seconds of the herd running to the garden
@@ -591,6 +592,7 @@ local function step(dt)
 	Fx.update(dt)
 	Lobby.update(dt, state == "ready")
 	GardenShop.update(state == "ready")
+	AdminPanel.update(state == "ready")
 	Hud.power(if state == "run" then Herd.kid else nil, powerOf(run), herdX > 4)
 	Hud.progress(run.lostAt or percent, if run.replay then 0 else player:GetAttribute("Best") or 0, specialAt(run.track))
 end
@@ -602,6 +604,7 @@ GardenShop.init(buyGarden)
 Paper.init()
 Hud.init(start, buy, pickRoad)
 toReady()
+task.spawn(AdminPanel.init)
 for _, name in { "Money", "Herd", "Horns", "MoneyLevel", "Level", "Pick", "Gems" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		if state == "ready" then

@@ -32,6 +32,7 @@ Obecná pravidla a postupy jsou v pluginu **forge** (`MadMaxxCZ/roblox-forge`), 
 | `src/ReplicatedStorage/Shared/Looks.lua` | Barvy kulisy každé cesty (tráva, cesta, zdi, kopce) |
 | `src/ServerScriptService/` | `Main.server.lua`, `MapBuilder` (mapa vzniká ze skriptu při startu) a `GameService` |
 | `src/StarterPlayer/StarterPlayerScripts/` | `Main.client.lua` a controllery |
+| `Shared/AdminMenu.lua`, `Services/AdminCommands.lua`, `AdminConfig.lua` | Karty, příkazy a práva admin panelu; `AdminPanel`, `AdminService`, `AdminRules` jsou jádro forge, neupravovat |
 | `src/ServerScriptService/Services/DataSchema.lua` | Co se o hráči ukládá. Nové pole = výchozí hodnota v `defaults`; `DataService.lua` je jádro forge, neupravovat |
 | `tools/tests/rules_test.lua` | Test pravidel i tempa (`lune run tools/tests/run.luau`, nebo Studio v Edit) |
 | `tools/sim/RobotPlayer.lua`, `robot.luau` | Robot přehraje celou hru. Pustit po každé změně čísla |

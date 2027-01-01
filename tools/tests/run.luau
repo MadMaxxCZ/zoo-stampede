@@ -37,3 +37,9 @@ shared.Schema = run("src/ServerScriptService/Services/DataSchema.lua",
 	{ game = { GetService = function(_, name) return services[name] end }, require = load })
 shared.Robot = run("tools/sim/RobotPlayer.lua", { MODULES = shared })
 print(run("tools/tests/rules_test.lua", { MODULES = shared }))
+
+shared.AdminMenu = load("AdminMenu")
+shared.AdminRules = run("src/ServerScriptService/Services/AdminRules.lua", {})
+shared.AdminConfig = run("src/ServerScriptService/AdminConfig.lua", {})
+shared.Commands = fs.readFile("src/ServerScriptService/Services/AdminCommands.lua")
+print(run("tools/tests/admin_test.lua", { MODULES = shared }))

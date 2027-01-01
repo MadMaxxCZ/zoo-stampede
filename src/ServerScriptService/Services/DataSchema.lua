@@ -9,7 +9,9 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 local DataSchema = {}
 
 DataSchema.STORE = "PlayerData_v1"
-DataSchema.keep = {} -- nothing is paid for yet
+-- nothing is paid for yet; who got help from the admin panel stays so after a reset too,
+-- to be left out of leaderboards
+DataSchema.keep = { "helped" }
 
 function DataSchema.defaults()
 	return {
@@ -23,6 +25,7 @@ function DataSchema.defaults()
 		gems = 0,
 		garden = {}, -- [item id] = level
 		saved = {}, -- golden animals, [kind] = best star it was brought home on
+		helped = false, -- the admin panel gave him something
 	}
 end
 
