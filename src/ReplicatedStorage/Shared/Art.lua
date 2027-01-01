@@ -110,4 +110,68 @@ function Art.sprite(key, size, shadow, toward)
 	return part
 end
 
+-- the drawings beside the way (assets/ui/scenery_*.png, tools/scenery.html): four of 512 px
+-- in each picture, feet 22 px above the bottom of their square
+Art.SceneryAtlas = {
+	Zoo = "rbxassetid://91090750708904",
+	Town = "rbxassetid://111788079972026",
+	Harbor = "rbxassetid://70383644842967",
+	Beach = "rbxassetid://105831883621472",
+	Jungle = "rbxassetid://137488271192325",
+	Egypt = "rbxassetid://93812966088210",
+}
+local SCENERY = {
+	Giraffe = { "Zoo", 0 }, AppleTree = { "Zoo", 1 }, Kiosk = { "Zoo", 2 }, Shrub = { "Zoo", 3 },
+	Shop = { "Town", 0 }, House = { "Town", 1 }, Cottage = { "Town", 2 }, Lamp = { "Town", 3 },
+	Containers = { "Harbor", 0 }, Ship = { "Harbor", 1 }, Crane = { "Harbor", 2 }, Lighthouse = { "Harbor", 3 },
+	Palm = { "Beach", 0 }, Umbrella = { "Beach", 1 }, Tower = { "Beach", 2 }, Castle = { "Beach", 3 },
+	Vines = { "Jungle", 0 }, Leaves = { "Jungle", 1 }, Temple = { "Jungle", 2 }, Monkey = { "Jungle", 3 },
+	Pyramid = { "Egypt", 0 }, Camel = { "Egypt", 1 }, Sphinx = { "Egypt", 2 }, Obelisk = { "Egypt", 3 },
+}
+
+-- One of them standing at the origin, `size` studs high: move it by its position
+function Art.standing(key, size)
+	local atlas, cell = SCENERY[key][1], SCENERY[key][2]
+	local part = Instance.new("Part")
+	part.Name = key
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Transparency = 1
+	part.Size = Vector3.new(0.2, 0.2, 0.2)
+	part.Position = Vector3.new(0, size * (490 / 512 - 0.5), 0)
+	local board = Instance.new("BillboardGui")
+	board.Name = "Art"
+	board.Size = UDim2.fromScale(size, size)
+	board.StudsOffset = Vector3.new(0, 0, 2) -- or the ground cuts the feet
+	board.LightInfluence = 0
+	board.MaxDistance = 700
+	board.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	local oval = Instance.new("Frame")
+	oval.Name = "Shadow"
+	oval.AnchorPoint = Vector2.new(0.5, 0.5)
+	oval.Position = UDim2.fromScale(0.5, 0.95)
+	oval.Size = UDim2.fromScale(0.8, 0.09)
+	oval.BackgroundColor3 = Art.Ink
+	oval.BackgroundTransparency = 0.82
+	oval.BorderSizePixel = 0
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(1, 0)
+	round.Parent = oval
+	oval.Parent = board
+	local image = Instance.new("ImageLabel")
+	image.Name = "Picture"
+	image.BackgroundTransparency = 1
+	image.Image = Art.SceneryAtlas[atlas]
+	image.ImageRectOffset = Vector2.new(cell % 2, math.floor(cell / 2)) * 512 + Vector2.new(INSET, INSET)
+	image.ImageRectSize = Vector2.new(512 - 2 * INSET, 512 - 2 * INSET)
+	image.Size = UDim2.fromScale(1, 1)
+	image.ZIndex = 2
+	image.Parent = board
+	board.Parent = part
+	return part
+end
+
 return Art

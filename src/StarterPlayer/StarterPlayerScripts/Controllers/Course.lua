@@ -328,29 +328,18 @@ local function buildHorizon()
 	horizon = Instance.new("Model")
 	horizon.Name = "MyHorizon"
 	local wide = 140
-	local function hills(name, heights, color, z, shift)
+	-- round hills: discs facing the player, most of each under the ground
+	local function hills(name, heights, color, z, shift, round)
 		local start = -(#heights - 1) * wide / 2 + shift
-		for i = 1, #heights - 1 do
-			local a, b = heights[i], heights[i + 1]
-			local x = start + (i - 0.5) * wide
-			local low, high = math.min(a, b), math.max(a, b)
-			part(horizon, Vector3.new(wide, low, 1), Vector3.new(x, low / 2, z), color).Name = name
-			local slope = Instance.new("WedgePart")
-			slope.Name = name
-			slope.Anchored = true
-			slope.CanCollide = false
-			slope.CanQuery = false
-			slope.CanTouch = false
-			slope.CastShadow = false
-			slope.Material = Enum.Material.SmoothPlastic
-			slope.Color = color
-			slope.Size = Vector3.new(1, high - low, wide)
-			slope.CFrame = CFrame.new(x, low + (high - low) / 2, z) * CFrame.Angles(0, if b > a then math.pi / 2 else -math.pi / 2, 0)
-			slope.Parent = horizon
+		for i, height in heights do
+			local hill = part(horizon, Vector3.new(1, round, round), Vector3.zero, color)
+			hill.Shape = Enum.PartType.Cylinder
+			hill.CFrame = CFrame.new(start + (i - 1) * wide, height - round / 2, z) * CFrame.Angles(0, math.pi / 2, 0)
+			hill.Name = name
 		end
 	end
-	hills("FarHill", { 70, 96, 62, 104, 74, 112, 68, 90, 60, 108, 72, 98, 66, 100, 70 }, Color3.fromRGB(122, 196, 196), -FAR - 30, 60)
-	hills("Hill", { 34, 52, 30, 46, 26, 40, 34, 56, 28, 48, 32, 60, 30, 50, 36 }, Color3.fromRGB(78, 180, 98), -FAR, 0)
+	hills("FarHill", { 70, 96, 62, 104, 74, 112, 68, 90, 60, 108, 72, 98, 66, 100, 70 }, Color3.fromRGB(122, 196, 196), -FAR - 30, 60, 250)
+	hills("Hill", { 34, 52, 30, 46, 26, 40, 34, 56, 28, 48, 32, 60, 30, 50, 36 }, Color3.fromRGB(78, 180, 98), -FAR, 0, 200)
 	for _, disc in { { 100, 0.75, Color3.fromRGB(255, 240, 150) }, { 66, 0, Color3.fromRGB(255, 214, 66) } } do
 		local sun = part(horizon, Vector3.new(1, disc[1], disc[1]), Vector3.new(-330, 225, -FAR - 40), disc[3], Enum.Material.Neon)
 		sun.Shape = Enum.PartType.Cylinder
