@@ -32,6 +32,9 @@ end
 for number, track in Balance.Tracks do
 	local at, specials = 0, 0
 	ok(Balance.Power[track.Special] ~= nil, track.Id .. " special animal exists")
+	for _, other in Balance.Tracks do
+		ok(other == track or other.Special ~= track.Special, track.Id .. " has a golden animal of its own")
+	end
 	for i, event in track.Events do
 		local name = `{track.Id} {event.At} %`
 		ok(event.At > at, name .. " comes after the one before")

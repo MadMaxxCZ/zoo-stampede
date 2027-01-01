@@ -14,7 +14,8 @@ local Signs = require(script.Parent.Signs)
 local Lobby = {}
 
 -- smaller than on a run, or a herd of elephants covers the whole screen from the walking camera
-local SIZE = { Hen = 2.3, Goat = 2.9, Cow = 3.9, Rhino = 4.8, Elephant = 5.6 }
+local SIZE = { Hen = 2.3, Goat = 2.9, Cow = 3.9, Rhino = 4.8, Elephant = 5.6,
+	Monkey = 3.2, BabyRex = 4.2, Camel = 4.4, Octopus = 4, Penguin = 3.6, Puppy = 3.2, Alien = 3.2 }
 local OWN, OTHERS, GARDEN = 6, 3, 10 -- animals shown behind me, behind others, in a garden
 
 local player = Players.LocalPlayer
@@ -68,7 +69,7 @@ local function animal(what, at)
 		stars(part, what.stars)
 	end
 	local picture = part.Art.Picture
-	return { part = part, picture = picture, cellX = picture.ImageRectOffset.X, height = height, pos = at, goal = at,
+	return { kind = what.kind, part = part, picture = picture, cellX = picture.ImageRectOffset.X, height = height, pos = at, goal = at,
 		wait = math.random() * 3, phase = math.random() * 6, mirrored = false }
 end
 
@@ -95,10 +96,7 @@ local function draw(a, move, now)
 	end
 	local wave = math.sin(now * 9 + a.phase)
 	local step = walking and wave > 0
-	local atlas = if away
-		then (if step then Art.AtlasBackStep else Art.AtlasBack)
-		else (if step then Art.AtlasStep else Art.Atlas)
-	a.picture.Image = atlas
+	a.picture.Image = Art.atlas(a.kind, step, away)
 	a.picture.ImageRectOffset = Vector2.new(a.cellX + (if a.mirrored then Art.Crop else 0), a.picture.ImageRectOffset.Y)
 	a.picture.ImageRectSize = Vector2.new(if a.mirrored then -Art.Crop else Art.Crop, Art.Crop)
 	a.picture.Position = UDim2.fromScale(0.5, 0.5 - (if walking then math.abs(wave) * 0.08 else 0))

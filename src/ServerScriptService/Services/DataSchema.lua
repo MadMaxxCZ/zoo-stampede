@@ -57,7 +57,8 @@ function DataSchema.publish(player, data)
 	player:SetAttribute("Garden", Rules.packGarden(data.garden))
 	-- golden animals in the garden with their best star, e.g. "Goat:2,Cow:1"
 	local saved = {}
-	for _, kind in Balance.Order do
+	for _, track in Balance.Tracks do
+		local kind = track.Special
 		if data.saved[kind] then
 			table.insert(saved, kind .. ":" .. data.saved[kind])
 		end

@@ -322,7 +322,8 @@ function showResult()
 		info.pay ..= `   +{result.Gems} 💎`
 	end
 	if result.Win then
-		local golden = `golden {string.lower(run.track.Special)}`
+		local pet = Balance.Pets[run.track.Special]
+		local golden = if pet then pet.Name else `golden {string.lower(run.track.Special)}`
 		info.title = if run.track.Id == "Zoo" then "YOU BROKE OUT!" else "YOU MADE IT!"
 		info.say = if result.Special then `The {golden} is in your garden!`
 			else `The {golden} stayed behind.`

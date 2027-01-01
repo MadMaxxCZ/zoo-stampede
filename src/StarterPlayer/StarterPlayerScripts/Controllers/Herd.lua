@@ -175,10 +175,8 @@ end
 
 -- walking: two drawings taking turns, and a little squash when the feet land.
 -- `away` = seen from behind: whoever runs from the player must not face them
-local function walk(picture, step, squash, away)
-	local atlas = if away
-		then (if step then Art.AtlasBackStep else Art.AtlasBack)
-		else (if step then Art.AtlasStep else Art.Atlas)
+local function walk(kind, picture, step, squash, away)
+	local atlas = Art.atlas(kind, step, away)
 	if picture.Image ~= atlas then
 		picture.Image = atlas
 	end
@@ -188,7 +186,7 @@ end
 function Herd.init()
 	-- every drawing must be there before the first run, or the animals blink
 	task.spawn(function()
-		ContentProvider:PreloadAsync({ Art.Atlas, Art.AtlasStep, Art.AtlasBack, Art.AtlasBackStep })
+		ContentProvider:PreloadAsync(Art.animalSheets())
 	end)
 	folder = Instance.new("Folder")
 	folder.Name = "MyHerd"
@@ -210,7 +208,7 @@ function Herd.update(dt, now, at, moving, away)
 	local follow = math.min(1, dt * 9)
 	-- hop is in studs, turn in degrees; both move only the drawing, the shadow stays down
 	local function place(a, y, hop, turn, step, squash, away)
-		walk(a.picture, step, squash or 0, away)
+		walk(a.kind, a.picture, step, squash or 0, away)
 		table.insert(parts, a.part)
 		table.insert(frames, CFrame.new(a.pos.X, y, a.pos.Z))
 		a.picture.Position = UDim2.fromScale(0.5, 0.5 - hop / a.size)

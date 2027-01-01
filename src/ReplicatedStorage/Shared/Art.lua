@@ -23,8 +23,45 @@ local INDEX = {
 	Kid = 10, Tree = 11, Cloud = 12,
 }
 
+-- the golden animals of the other tracks (Balance.Pets), drawn in this order in a picture of
+-- their own (assets/ui/pets*.png, tools/atlas.html?pets); the same four poses as above
+local PETS = { "Monkey", "BabyRex", "Camel", "Octopus", "Penguin", "Puppy", "Alien" }
+local SHEETS = {
+	idle = Art.Atlas, step = Art.AtlasStep, back = Art.AtlasBack, backStep = Art.AtlasBackStep,
+}
+local PET_SHEETS = {
+	idle = "rbxassetid://119193129293790", step = "rbxassetid://117103042695031",
+	back = "rbxassetid://117649859022000", backStep = "rbxassetid://86362305192368",
+}
+local isPet = {} -- [key in the drawings]
+for i, pet in PETS do
+	INDEX[pet .. "Gold"] = i - 1
+	isPet[pet .. "Gold"] = true
+	isPet[pet] = true
+end
+
+-- the picture an animal of `kind` is drawn from; `away` = seen from behind
+function Art.atlas(kind, step, away)
+	local sheets = if isPet[kind] then PET_SHEETS else SHEETS
+	return if away
+		then (if step then sheets.backStep else sheets.back)
+		else (if step then sheets.step else sheets.idle)
+end
+
+-- every picture with animals in it, to load before the first run
+function Art.animalSheets()
+	local list = {}
+	for _, sheets in { SHEETS, PET_SHEETS } do
+		for _, image in sheets do
+			table.insert(list, image)
+		end
+	end
+	return list
+end
+
 -- side of the square drawing in studs; the drawing itself fills only a part of it
-Art.Size = { Hen = 4.2, Goat = 5.4, Cow = 7.5, Rhino = 10, Elephant = 12.6, Kid = 6.2 }
+Art.Size = { Hen = 4.2, Goat = 5.4, Cow = 7.5, Rhino = 10, Elephant = 12.6, Kid = 6.2,
+	Monkey = 6, BabyRex = 8.5, Camel = 9, Octopus = 8, Penguin = 7, Puppy = 6, Alien = 6 }
 
 -- how high above the ground the middle of the square is, so that the feet touch it
 Art.Feet = 0.43
@@ -59,7 +96,7 @@ function Art.picture(key, parent, props)
 	local image = Instance.new("ImageLabel")
 	image.Name = "Picture"
 	image.BackgroundTransparency = 1
-	image.Image = Art.Atlas
+	image.Image = Art.atlas(key, false, false)
 	image.ImageRectOffset = Vector2.new(index % 4, math.floor(index / 4)) * CELL + Vector2.new(INSET, INSET)
 	image.ImageRectSize = Vector2.new(Art.Crop, Art.Crop)
 	image.ScaleType = Enum.ScaleType.Fit
