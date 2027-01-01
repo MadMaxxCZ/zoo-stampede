@@ -64,6 +64,29 @@ function Rules.join(herd, what)
 	end
 end
 
+-- A mummy or a T-Rex caught the herd: Balance.Hazard.Share of every kind sits down, at least
+-- one animal, never the last one. Returns { [kind] = how many }.
+function Rules.catch(herd)
+	local lost = {}
+	for _, animal in Balance.Order do
+		local count = math.floor(herd[animal] * Balance.Hazard.Share)
+		if count > 0 then
+			herd[animal] -= count
+			lost[animal] = count
+		end
+	end
+	if not next(lost) and Rules.count(herd) > 1 then
+		for _, animal in Balance.Order do
+			if herd[animal] >= 1 then
+				herd[animal] -= 1
+				lost[animal] = 1
+				break
+			end
+		end
+	end
+	return lost
+end
+
 -- The part of extra power for who has had `stuck` runs in a row without a new best
 function Rules.help(stuck)
 	local help = Balance.Help
@@ -119,7 +142,7 @@ function Rules.decode(track, sent)
 		local value = if type(sent) == "table" then sent[i] else nil
 		if event.Gate then
 			choices[i] = if value == 2 then 2 else 1
-		elseif event.Cage then
+		elseif event.Cage or event.Hazard then
 			choices[i] = value == 1
 		end
 	end
@@ -285,7 +308,8 @@ function Rules.percentAt(event, left, hard)
 end
 
 -- upgrades = { Herd, Horns, Money } levels. choices[i] belongs to track.Events[i]:
--- a gate 1 (left) or 2 (right), a cage true (ram it) or false (run past).
+-- a gate 1 (left) or 2 (right), a cage true (ram it) or false (run past), a danger true (it
+-- caught the herd).
 -- Returns { Win, Percent, Left, Hard, Special, Seconds }: how far, what was left of the wall
 -- that stopped him, whether the special animal is still in the herd, how long it took.
 function Rules.play(track, upgrades, choices, stuck)
@@ -316,6 +340,10 @@ function Rules.play(track, upgrades, choices, stuck)
 		local choice = choices[i]
 		if event.Gate then
 			Rules.join(run.Herd, event.Gate[if choice == 2 then 2 else 1])
+		elseif event.Hazard then
+			if choice == true then
+				Rules.catch(run.Herd)
+			end
 		elseif event.Wall or choice == true then
 			local hard = Rules.hardness(track, event)
 			local left = ram(hard)

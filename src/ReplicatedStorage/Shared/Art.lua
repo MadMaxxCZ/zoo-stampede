@@ -164,7 +164,7 @@ Art.SceneryAtlas = {
 	-- the bosses at the end of every track (assets/ui/boss_*.png)
 	Boss0 = "rbxassetid://106643994685909",
 	Boss1 = "rbxassetid://81768734317580",
-	Boss2 = "rbxassetid://123472796331108",
+	Boss2 = "rbxassetid://95237774893753",
 }
 local SCENERY = {
 	Giraffe = { "Zoo", 0 }, AppleTree = { "Zoo", 1 }, Kiosk = { "Zoo", 2 }, Shrub = { "Zoo", 3 },
@@ -182,6 +182,7 @@ local SCENERY = {
 	BossZoo = { "Boss0", 0 }, BossTown = { "Boss0", 1 }, BossHarbor = { "Boss0", 2 }, BossBeach = { "Boss0", 3 },
 	BossJungle = { "Boss1", 0 }, BossDino = { "Boss1", 1 }, BossEgypt = { "Boss1", 2 }, BossOcean = { "Boss1", 3 },
 	BossWinter = { "Boss2", 0 }, BossCandy = { "Boss2", 1 }, BossMoon = { "Boss2", 2 },
+	Mummy = { "Boss2", 3 }, -- the small ones in the way
 }
 
 -- One of them standing at the origin, `size` studs high: move it by its position

@@ -48,6 +48,7 @@ Course.init()
 local state = "ready" -- ready, starting, run, over, cross, result
 local run -- the current run
 local herdX = 0
+local slide = 0 -- sideways speed on ice
 local shake = 0
 local timer = 0
 local lastZ -- where I stood a frame ago, to see the step over the start line
@@ -174,7 +175,12 @@ local function start()
 	drawHerd()
 	herdX = 0
 	Steering.setEnabled(true, 0)
-	Hud.steerHint()
+	slide = 0
+	if run.track.Ice then
+		Hud.hint("ICE! The herd slides!")
+	else
+		Hud.steerHint()
+	end
 	Sfx.play("Go")
 	Sfx.play("Goat")
 	task.delay(3, function()
@@ -276,6 +282,9 @@ local function running(dt)
 	local event = run.track.Events[index]
 	local nextPercent = run.percent + Balance.Speed * dt
 	if not event or nextPercent < event.At then
+		if event and event.Hazard and nextPercent >= event.At - Balance.Hazard.Jump then
+			Course.leap(index)
+		end
 		run.percent = nextPercent
 		return
 	end
@@ -292,6 +301,19 @@ local function running(dt)
 		local what = event.Gate[side]
 		Hud.pop(Vector3.new(laneX + herdX, 12, Layout.frontZ(run.percent)),
 			if what.Times then "x" .. what.Times else "+" .. Rules.format(what.Count), Color3.fromRGB(156, 240, 79))
+	elseif event.Hazard then
+		-- safe is only who is clearly on the other half
+		local caught = herdX * event.Side > -Layout.CageReach
+		Course.passed(index, caught)
+		if caught then
+			run.choices[index] = 1
+			local mummy = event.Hazard == "Mummy"
+			local at = Vector3.new(laneX + herdX, 0, Layout.frontZ(event.At))
+			Herd.caught(Rules.catch(run.sim.Herd), at, laneX, if mummy then Color3.fromRGB(233, 224, 196) else nil)
+			Hud.pop(at + Vector3.new(0, 12, 0), if mummy then "WRAPPED!" else "ROAR!", Color3.fromRGB(255, 138, 120))
+			shake = 1.2
+			drawHerd()
+		end
 	elseif event.Cage and herdX * event.Side < Layout.CageReach then
 		task.delay(0.6, Course.remove, index)
 	else
@@ -453,7 +475,16 @@ local function step(dt)
 	dt = math.min(dt, 0.1)
 	local wanted = Steering.update(dt)
 	if state == "run" then
-		herdX += (wanted - herdX) * math.min(1, dt * 11)
+		if run.track.Ice then
+			local step = math.min(dt, 1 / 30) -- a hitch must not fling the herd
+			slide += ((wanted - herdX) * Balance.Ice.Pull - slide * Balance.Ice.Drag) * step
+			herdX += slide * step
+			if math.abs(herdX) > Layout.SteerHalf then
+				herdX, slide = math.sign(herdX) * Layout.SteerHalf, 0
+			end
+		else
+			herdX += (wanted - herdX) * math.min(1, dt * 11)
+		end
 		running(dt)
 	elseif state == "over" then
 		timer += dt

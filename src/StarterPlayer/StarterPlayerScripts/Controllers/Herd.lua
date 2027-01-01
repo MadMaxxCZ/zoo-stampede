@@ -148,6 +148,20 @@ function Herd.ram(kind, golden, hit, laneX)
 	found.side = side
 	found.t = 0
 	table.insert(flying, found)
+	return found
+end
+
+-- Some sit down where a mummy or a T-Rex got them: { [kind] = how many }, at most three of a
+-- kind are seen. `tint` colours them (wrapped by the mummy).
+function Herd.caught(lost, at, laneX, tint)
+	for kind, count in lost do
+		for _ = 1, math.min(count, 3) do
+			local one = Herd.ram(kind, false, at, laneX)
+			if tint then
+				one.picture.ImageColor3 = tint
+			end
+		end
+	end
 end
 
 -- Everybody is put around one spot at once

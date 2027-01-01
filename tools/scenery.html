@@ -476,15 +476,17 @@ const trexBoss = () => sprite(() => {
   for (const x of [56, 92]) oval(x, 166, 8, 10, INK, 0);
   oval(292, 104, 14, 11, dark, 0); oval(316, 140, 9, 8, dark, 0);
 });
-const mummy = () => sprite(() => {
+const wraps = (king) => sprite(() => {
   const w = "#e9e0c4", d = "#b9ad8c";
   for (const x of [206, 306]) rect(x - 36, 392, 72, 98, 20, w, 8);
   for (const s of [-1, 1]) { line(256 + s * 96, 300, 256 + s * 196, 262, w, 48, 9); oval(256 + s * 204, 258, 32, 30, w, 8); }
   rect(150, 250, 212, 180, 60, w, 9); oval(256, 180, 118, 112, w, 9);
   for (const [x0, y0, x1, y1] of [[150, 128, 362, 156], [140, 230, 366, 208], [160, 268, 356, 292], [152, 330, 360, 312], [156, 366, 360, 388], [176, 410, 340, 404], [174, 440, 238, 446], [272, 452, 340, 444]]) line(x0, y0, x1, y1, d, 11);
   rect(166, 154, 180, 66, 30, "#3a3326", 6); cross(256, 190, 44, 25);
-  crown(256, 80, 66); oval(256, 56, 11, 11, "#ef5350", 5);
+  if (king) { crown(256, 80, 66); oval(256, 56, 11, 11, "#ef5350", 5); }
+  else line(318, 112, 398, 150, w, 22, 8); // a loose end
 });
+const mummy = () => wraps(true), littleMummy = () => wraps(false);
 const whale = () => sprite(() => {
   const b = "#3f86e0", pale = "#e4f3ff";
   const body = () => {
@@ -539,7 +541,7 @@ const ufo = () => sprite(() => {
   oval(256, 272, 244, 80, "#aab2c4", 9); oval(256, 250, 180, 40, "#d9dde8", 0);
   for (let i = 0; i < 6; i++) oval(76 + i * 72, 292 + Math.sin(i / 5 * Math.PI) * 30, 22, 20, i % 2 ? "#ffe14d" : "#ff6fa3", 6);
 });
-const BOSSES = [zooGate, truck, bigCrane, crab, gorilla, trexBoss, mummy, whale, snowGiant, bossCake, ufo];
+const BOSSES = [zooGate, truck, bigCrane, crab, gorilla, trexBoss, mummy, whale, snowGiant, bossCake, ufo, littleMummy];
 
 // --- the mock: a camera behind the herd ---------------------------------------------
 const W = 800, H = 550, HOR = 170, F = 520, UP = 17;
@@ -627,7 +629,7 @@ if (new URLSearchParams(location.search).has("bosses")) { // all of them on one 
   const a = document.getElementById("a"); a.width = 1600; a.height = 1200;
   const x = a.getContext("2d"); x.fillStyle = "#8fd6f2"; x.fillRect(0, 0, 1600, 1200);
   const names = ["Zoo", "Town", "Harbor", "Beach", "Jungle", "Dino Valley", "Egypt", "Ocean", "Snow", "Candy Land", "Moon"];
-  const drawn = BOSSES.map((f) => f());
+  const drawn = BOSSES.slice(0, 11).map((f) => f());
   drawn.forEach((img, i) => { const px = (i % 4) * 400, py = Math.floor(i / 4) * 400; x.drawImage(img, px + 20, py + 6, 360, 360); x.font = "bold 30px Arial"; x.textAlign = "center"; x.lineWidth = 7; x.strokeStyle = INK; x.strokeText(names[i], px + 200, py + 390); x.fillStyle = "#fff"; x.fillText(names[i], px + 200, py + 390); });
 }
 const wanted = new URLSearchParams(location.search).get("atlas");

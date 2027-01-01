@@ -40,6 +40,8 @@ for number, track in Balance.Tracks do
 		ok(event.At > at, name .. " comes after the one before")
 		at = event.At
 		local kinds = (if event.Gate then 1 else 0) + (if event.Wall then 1 else 0) + (if event.Cage then 1 else 0)
+			+ (if event.Hazard then 1 else 0)
+		ok(not event.Hazard or event.Side == 1 or event.Side == -1, name .. " danger stands at a side")
 		ok(kinds == 1, name .. " is one thing")
 		if event.Gate then
 			ok(#event.Gate == 2, name .. " has two sides")
@@ -77,6 +79,20 @@ Rules.join(herd, { Times = 2 })
 ok(herd.Hen == 6 and herd.Goat == 2 and Rules.power(herd, 1) == 12, "x2 doubles everybody")
 Rules.join(herd, { Animal = "Cow", Count = 1 })
 ok(herd.Cow == 1 and Rules.count(herd) == 9, "+1 cow")
+
+-- A mummy or a T-Rex: a fifth of the herd sits down
+local many = { Hen = 10, Goat = 5, Cow = 1, Rhino = 0, Elephant = 0 }
+local lost = Rules.catch(many)
+ok(many.Hen == 8 and many.Goat == 4 and many.Cow == 1 and lost.Hen == 2 and lost.Goat == 1, "a fifth of every kind sits down")
+local few = { Hen = 3, Goat = 0, Cow = 0, Rhino = 0, Elephant = 0 }
+ok(Rules.catch(few).Hen == 1 and few.Hen == 2, "a small herd loses one")
+local alone = { Hen = 1, Goat = 0, Cow = 0, Rhino = 0, Elephant = 0 }
+ok(next(Rules.catch(alone)) == nil and alone.Hen == 1, "the last one is never taken")
+local danger = { Id = "Test", Special = "Goat", WallScale = 1, Events = { { At = 10, Hazard = "Mummy", Side = 1 }, { At = 100, Wall = 3 } } }
+local fresh = { Herd = 0, Horns = 0, Money = 0 }
+ok(Rules.play(danger, fresh, {}, 0).Win, "dodged: all three hens are there")
+ok(not Rules.play(danger, fresh, { true }, 0).Win, "caught: two hens are not enough")
+ok(Rules.decode(danger, { 1, 0 })[1] == true and Rules.decode(danger, { 0, 0 })[1] == false, "the danger is read from the client")
 
 -- One run
 local zoo, none = Balance.Tracks[1], { Herd = 0, Horns = 0, Money = 0 }

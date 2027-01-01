@@ -29,6 +29,11 @@ function Robot.choose(track, upgrades, stuck, wrong)
 			end
 			choices[i] = if wrong() then 3 - best else best
 			Rules.join(herd, event.Gate[choices[i]])
+		elseif event.Hazard then
+			choices[i] = wrong()
+			if choices[i] then
+				Rules.catch(herd)
+			end
 		elseif event.Cage then
 			local power = Rules.power(herd, strength)
 			if event.Special then

@@ -203,6 +203,59 @@ local function flyAway(body)
 	task.delay(1.15, body.Destroy, body)
 end
 
+-- A mummy or a T-Rex on one half of the road: the half is marked from the start
+local function hazard(model, event, z)
+	local x = laneX + event.Side * Layout.LaneWidth / 4
+	local mat = part(model, Vector3.new(Layout.LaneWidth / 2 - 1, 0.1, 34), Vector3.new(x, 0.6, z + 10), RED)
+	mat.Transparency = 0.55
+	-- the sign hangs above whatever jumps in, so the word is not hidden behind it
+	local height = if event.Hazard == "TRex" then 20 else 11
+	local post = part(model, Vector3.new(1, 1, 1), Vector3.new(x, height, z), RED)
+	post.Transparency = 1
+	sign(post, if event.Hazard == "TRex" then "! T-REX !" else "! MUMMY !", RED, Vector2.new(13, 3.6))
+	if event.Hazard == "Mummy" then
+		local body = Art.standing("Mummy", 11)
+		body.Position += Vector3.new(x, 0, z)
+		body.Parent = model
+		return body
+	end
+	return nil -- the T-Rex is not there yet
+end
+
+-- The herd is close: the T-Rex leaps in from its side of the road
+function Course.leap(index)
+	local thing = things[index]
+	if not thing or thing.event.Hazard ~= "TRex" or thing.body then
+		return
+	end
+	local side = thing.event.Side
+	local body = Art.standing("BossDino", 17)
+	local to = body.Position + Vector3.new(laneX + side * Layout.LaneWidth / 4, 0, thing.z)
+	body.Position = to + Vector3.new(side * 30, 6, 0)
+	local image = body.Art.Picture
+	if side < 0 then -- drawn looking left: from the left side it looks right
+		image.ImageRectOffset += Vector2.new(image.ImageRectSize.X, 0)
+		image.ImageRectSize *= Vector2.new(-1, 1)
+	end
+	body.Parent = thing.model
+	thing.body = body
+	TweenService:Create(body, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = to }):Play()
+	Sfx.play("Elephant", 0.6)
+end
+
+-- The herd has reached it: `caught` = it got some of them
+function Course.passed(index, caught)
+	local thing = things[index]
+	if not thing then
+		return
+	end
+	if caught and thing.body then
+		flinch(thing.body)
+		Fx.dust(Vector3.new(thing.body.Position.X, 2, thing.z + 2), true)
+	end
+	task.delay(0.7, Course.remove, index)
+end
+
 function Course.clear()
 	for _, thing in things do
 		thing.model:Destroy()
@@ -258,6 +311,9 @@ function Course.build(track, lane)
 		local thing = { model = model }
 		if event.Gate then
 			gate(model, event, z)
+		elseif event.Hazard then
+			thing.event, thing.z = event, z
+			thing.body = hazard(model, event, z)
 		else
 			thing.hard = Rules.hardness(track, event)
 			if not event.Wall then

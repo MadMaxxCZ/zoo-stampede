@@ -46,6 +46,14 @@ Balance.StartPower = 3 -- three hens
 -- twice its power and a bit
 Balance.TradeUp = { Times = 2, Plus = 2 }
 
+-- Things of some places ------------------------------------------------------------
+-- Hazard: an event on one half of the road (a mummy, a T-Rex). Who is not on the other half
+-- loses Share of the herd: they sit down. Jump = percent before it that the T-Rex leaps out.
+Balance.Hazard = { Share = 0.2, Jump = 4 }
+-- A track with Ice = true: the herd slides, steering pulls it like a spring (Pull) that is
+-- slowed by Drag; the less Drag, the more it overshoots
+Balance.Ice = { Pull = 10, Drag = 3.5 }
+
 -- What a run pays ------------------------------------------------------------------
 -- Track.Pay x (Base + Far x share ^ Curve) x Money. Steeper than in the trial, where a quick
 -- crash into the first wall paid more per second than running on (the test checks that).
@@ -68,7 +76,7 @@ Balance.Island = { PerMinute = 0.4, OfflineShare = 0.1, OfflineHours = 8 }
 -- golden animal brought along SpecialGems more. Ease evens out the places: the grown walls
 -- of a track are multiplied by its number.
 Balance.Stars = { From = 4, Most = 5, Wall = 3.69, Pay = 1.55, Gate = 0.59, Gems = 10, SpecialGems = 5,
-	Ease = { 1.32, 1.09, 2.56, 2.23,
+	Ease = { 1.32, 1.09, 2.5, 2.23,
 		1.71, 1.46, 1.35, 1.24, 1.26, 1.17, 1.2 } }
 
 -- The garden -----------------------------------------------------------------------
@@ -172,28 +180,34 @@ Balance.Tracks = {
 	} },
 	{ Id = "Dino", Name = "Dino Valley", Special = "BabyRex", Pay = 16818, WallScale = 1200, Events = {
 		{ At = 9, Gate = { DOUBLE, add("Elephant", 40) } },
+		{ At = 16, Hazard = "TRex", Side = 1 },
 		{ At = 22, Wall = 130 },
 		{ At = 29, Cage = 230000, Side = 1, Inside = add("Elephant", 35) },
 		{ At = 36, Gate = { add("Rhino", 210), DOUBLE } },
 		{ At = 47, Wall = 950 },
 		{ At = 54, Cage = 660000, Side = 1, Special = true },
 		{ At = 60, Gate = { add("Elephant", 125), DOUBLE } },
+		{ At = 66, Hazard = "TRex", Side = -1 },
 		{ At = 72, Wall = 3300 },
 		{ At = 78, Cage = 1400000, Side = -1, Inside = add("Elephant", 110) },
 		{ At = 85, Gate = { DOUBLE, add("Elephant", 250) } },
+		{ At = 91, Hazard = "TRex", Side = 1 },
 		{ At = 100, Wall = 9800 },
 	} },
 	{ Id = "Egypt", Name = "Egypt", Special = "Camel", Pay = 26067, WallScale = 1200, Events = {
 		{ At = 9, Gate = { DOUBLE, add("Rhino", 115) } },
+		{ At = 16, Hazard = "Mummy", Side = -1 },
 		{ At = 22, Wall = 130 },
 		{ At = 29, Cage = 230000, Side = -1, Inside = add("Elephant", 35) },
 		{ At = 36, Gate = { DOUBLE, add("Elephant", 80) } },
 		{ At = 47, Wall = 950 },
 		{ At = 54, Cage = 660000, Side = -1, Special = true },
 		{ At = 60, Gate = { add("Elephant", 115), DOUBLE } },
+		{ At = 66, Hazard = "Mummy", Side = 1 },
 		{ At = 72, Wall = 3300 },
 		{ At = 78, Cage = 1400000, Side = 1, Inside = add("Elephant", 110) },
 		{ At = 85, Gate = { DOUBLE, add("Rhino", 700) } },
+		{ At = 91, Hazard = "Mummy", Side = -1 },
 		{ At = 100, Wall = 9800 },
 	} },
 	{ Id = "Ocean", Name = "The Ocean", Special = "Octopus", Pay = 40404, WallScale = 1200, Events = {
@@ -209,7 +223,7 @@ Balance.Tracks = {
 		{ At = 85, Gate = { add("Elephant", 240), DOUBLE } },
 		{ At = 100, Wall = 9800 },
 	} },
-	{ Id = "Winter", Name = "The Snow", Special = "Penguin", Pay = 62626, WallScale = 1200, Events = {
+	{ Id = "Winter", Name = "The Snow", Ice = true, Special = "Penguin", Pay = 62626, WallScale = 1200, Events = {
 		{ At = 9, Gate = { add("Rhino", 120), DOUBLE } },
 		{ At = 22, Wall = 130 },
 		{ At = 29, Cage = 230000, Side = -1, Inside = add("Elephant", 35) },
