@@ -3,7 +3,8 @@
 <!-- The icon and thumbnail of the store page, put together from the drawings of the game.
      A: the herd bursts through a wall. B: two gates ahead, seen from behind.
      ?icon=a  ?icon=b  (512 x 512)   ?thumb=a  ?thumb=b  (1920 x 1080) -->
-<style>html,body{margin:0;overflow:hidden}</style>
+<style>html,body{margin:0;overflow:hidden}
+canvas{display:block;filter:saturate(1.3) contrast(1.07)}</style>
 <canvas id="a"></canvas>
 <script>
 const INK = "#1d2433";
@@ -47,8 +48,8 @@ function puff(x, y, r) {
 // a flying piece of the brick wall
 function chunk(x, y, w, h, turn) {
   c.save(); c.translate(x, y); c.rotate(turn);
-  poly([[-w / 2, -h / 2], [w * 0.35, -h / 2], [w / 2, h * 0.1], [w * 0.3, h / 2], [-w / 2, h * 0.35]], "#d9603a", Math.max(5, w * 0.1));
-  c.fillStyle = "#f08a5c"; c.fillRect(-w * 0.33, -h * 0.3, w * 0.45, h * 0.18);
+  poly([[-w / 2, -h / 2], [w * 0.35, -h / 2], [w / 2, h * 0.1], [w * 0.3, h / 2], [-w / 2, h * 0.35]], "#e03f10", Math.max(5, w * 0.1));
+  c.fillStyle = "#ff7a3d"; c.fillRect(-w * 0.33, -h * 0.3, w * 0.45, h * 0.18);
   c.restore();
 }
 // brick wall over the rectangle with a jagged hole (cx, cy, rx, ry) looking out to what is behind
@@ -57,11 +58,11 @@ function wall(x, y, w, h, cx, cy, rx, ry, bw = 112) {
   for (let i = 0; i < 22; i++) { const t = (i / 22) * Math.PI * 2, k = i % 2 ? 0.8 : 1.08 + (i % 6) * 0.03; pts.push([cx + Math.cos(t) * rx * k, cy + Math.sin(t) * ry * k]); }
   const hole = () => { pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); };
   c.save(); c.beginPath(); c.rect(x, y, w, h); if (rx) hole(); c.clip("evenodd");
-  c.fillStyle = "#c9502f"; c.fillRect(x, y, w, h);
+  c.fillStyle = "#b92d0c"; c.fillRect(x, y, w, h);
   c.strokeStyle = INK; c.lineWidth = bw * 0.045;
   const bh = bw / 2;
   for (let row = 0, by = y; by < y + h; row++, by += bh) for (let bx = x - (row % 2) * bw / 2; bx < x + w; bx += bw) {
-    c.fillStyle = "#dd6a42"; c.fillRect(bx + 5, by + 5, bw - 10, bh - 10); c.strokeRect(bx, by, bw, bh);
+    c.fillStyle = "#ea4a17"; c.fillRect(bx + 5, by + 5, bw - 10, bh - 10); c.strokeRect(bx, by, bw, bh);
   }
   c.restore();
   if (rx) { c.beginPath(); hole(); c.strokeStyle = INK; c.lineWidth = bw * 0.1; c.lineJoin = "round"; c.stroke(); }
@@ -83,21 +84,21 @@ function kid(x, y, s, turn = 0) {
   c.restore();
 }
 function gate(x, y, w, h, color, label) {
-  c.save(); c.globalAlpha = 0.93; c.fillStyle = color; c.fillRect(x - w / 2, y - h, w, h); c.restore();
+  c.save(); c.fillStyle = color; c.fillRect(x - w / 2, y - h, w, h); c.restore();
   c.strokeStyle = INK; c.lineWidth = w * 0.04; c.strokeRect(x - w / 2, y - h, w, h);
   word(label, x, y - h * 0.55, w * 0.46, "#ffffff");
 }
 // sky, grass and the sandy road running away from the camera
 function road(top, halfTop, halfBottom) {
   const w = cv.width, h = cv.height, m = w / 2;
-  c.fillStyle = "#7ed8fa"; c.fillRect(0, 0, w, h);
-  c.fillStyle = "#5fc62c"; c.fillRect(0, top, w, h - top);
-  poly([[m - halfTop, top], [m + halfTop, top], [m + halfBottom, h], [m - halfBottom, h]], "#e8cf8e");
+  c.fillStyle = "#2fc0ff"; c.fillRect(0, 0, w, h);
+  c.fillStyle = "#35b50f"; c.fillRect(0, top, w, h - top);
+  poly([[m - halfTop, top], [m + halfTop, top], [m + halfBottom, h], [m - halfBottom, h]], "#ffc64a");
 }
 const chunks = (list) => list.forEach((p) => chunk(...p));
 
 function iconA() {
-  rays(256, 270, 560, "#2fb4ee", "#7ed8fa");
+  rays(256, 270, 560, "#0a8fe8", "#2fc0ff");
   wall(0, 0, 512, 512, 256, 300, 245, 245);
   word("500", 256, 56, 104, "#ffffff", -0.04);
   sprite(step, "Rhino", 398, 440, 275, 0.12);
@@ -109,8 +110,8 @@ function iconA() {
 }
 function iconB() {
   road(110, 106, 384);
-  gate(133, 270, 220, 200, "#2f8df0", "+4");
-  gate(379, 270, 220, 200, "#ff8a2b", "x2");
+  gate(133, 270, 220, 200, "#0a6cff", "+4");
+  gate(379, 270, 220, 200, "#ff7300", "x2");
   sprite(back, "Elephant", 150, 420, 215, -0.05);
   sprite(backStep, "Rhino", 375, 415, 200, 0.05);
   sprite(backStep, "Cow", 262, 390, 150);
@@ -120,9 +121,9 @@ function iconB() {
   sprite(atlas, "Kid", 205, 530, 250, -0.06);
 }
 function thumbA() {
-  rays(1150, 640, 1600, "#2fb4ee", "#7ed8fa");
+  rays(1150, 640, 1600, "#0a8fe8", "#2fc0ff");
   wall(0, 0, 1920, 1080, 1150, 690, 670, 480, 200);
-  word("ZOO", 370, 115, 160, "#ffd23a", -0.05);
+  word("ZOO", 370, 115, 160, "#ffd000", -0.05);
   word("STAMPEDE!", 455, 280, 132, "#ffffff", -0.05);
   word("500", 1420, 140, 240, "#ffffff", 0.04);
   sprite(atlas, "Cow", 690, 820, 450, -0.08);
@@ -142,8 +143,8 @@ function thumbB() {
   wall(610, 210, 700, 200, 0, 0, 0, 0, 120);
   c.strokeStyle = INK; c.lineWidth = 12; c.strokeRect(610, 210, 700, 200);
   word("500", 960, 310, 130, "#ffffff");
-  gate(500, 690, 500, 390, "#2f8df0", "+4");
-  gate(1420, 690, 500, 390, "#ff8a2b", "x2");
+  gate(500, 690, 500, 390, "#0a6cff", "+4");
+  gate(1420, 690, 500, 390, "#ff7300", "x2");
   sprite(back, "Elephant", 640, 950, 370, -0.05);
   sprite(backStep, "Rhino", 1290, 940, 350, 0.05);
   sprite(backStep, "Cow", 960, 810, 270);
@@ -153,7 +154,7 @@ function thumbB() {
   sprite(back, "HenGold", 1280, 1095, 320);
   sprite(backStep, "Hen", 1750, 1085, 240, 0.08);
   sprite(atlas, "Kid", 920, 1115, 450, -0.06);
-  word("ZOO", 500, 110, 150, "#ffd23a", -0.03);
+  word("ZOO", 500, 110, 150, "#ffd000", -0.03);
   word("STAMPEDE!", 1180, 110, 150, "#ffffff", -0.01);
 }
 
