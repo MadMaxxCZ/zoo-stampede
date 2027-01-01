@@ -1,6 +1,5 @@
 {
   "forgeVersion": "0.39.1",
-  "playGuard": false,
   "game": {
     "name": "Zoo Stampede",
     "releaseBy": null,
@@ -10,6 +9,15 @@
     "placeId": 118618562703047
   },
   "layers": [],
-  "core": {},
-  "stores": []
+  "core": {
+    "ServerScriptService/Services/DataService.lua": {
+      "name": "DataService",
+      "version": "0.4.1",
+      "sha256": "6932d08e57769505dcd33cde39ae17d6a66676befcdb72f0fc98e9e0dad09ed1"
+    }
+  },
+  "stores": [
+    "PlayerData_v1",
+    "PlayerBackup_forge"
+  ]
 }

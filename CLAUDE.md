@@ -20,7 +20,7 @@ Obecná pravidla a postupy jsou v pluginu **forge** (`MadMaxxCZ/roblox-forge`), 
 - **`rules/prohra-ktera-plati.md` čti celé před každou změnou jádra hry.** Na něm hra stojí.
 - Změna = `/forge:zmena`: návrh, Maxův souhlas, stavba. Větší nová část = `/forge:funkce`, zkouška = `/forge:play-test`, 3D model = `/forge:model-3d`.
 - Chyba nebo poučení = `/forge:poucit`, ne do paměti a ne sem.
-- `forge.json`: `playGuard` je `false`, dokud hra nic neukládá. V kroku 3 ho smaž a do `stores` zapiš úložiště.
+- Hra ukládá (`PlayerData_v1`), takže před Play ve Studiu `/forge:play-test` (záloha a obnova).
 
 ## Kde co je
 
@@ -32,6 +32,7 @@ Obecná pravidla a postupy jsou v pluginu **forge** (`MadMaxxCZ/roblox-forge`), 
 | `src/ReplicatedStorage/Shared/Looks.lua` | Barvy kulisy každé cesty (tráva, cesta, zdi, kopce) |
 | `src/ServerScriptService/` | `Main.server.lua`, `MapBuilder` (mapa vzniká ze skriptu při startu) a `GameService` |
 | `src/StarterPlayer/StarterPlayerScripts/` | `Main.client.lua` a controllery |
+| `src/ServerScriptService/Services/DataSchema.lua` | Co se o hráči ukládá. Nové pole = výchozí hodnota v `defaults`; `DataService.lua` je jádro forge, neupravovat |
 | `tools/tests/rules_test.lua` | Test pravidel i tempa (`lune run tools/tests/run.luau`, nebo Studio v Edit) |
 | `tools/sim/RobotPlayer.lua`, `robot.luau` | Robot přehraje celou hru. Pustit po každé změně čísla |
 | `tools/studio_bundle.py` | Zabalí skripty pro přenos do Studia |

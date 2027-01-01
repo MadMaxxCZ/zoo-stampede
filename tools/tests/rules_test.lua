@@ -2,7 +2,7 @@
 --   Without Studio: lune run tools/tests/run.luau   (also lets the robot play the whole game)
 --   Studio, Edit mode: the whole file through execute_luau (the modules are cloned, so a
 --   changed source is read again; the robot is skipped).
-local Balance, Rules, Robot
+local Balance, Rules, Robot, Schema
 if game then
 	local fresh = game.ReplicatedStorage.Shared:Clone()
 	fresh.Name = "SharedFresh"
@@ -14,7 +14,7 @@ if game then
 	assert(loaded, result)
 	Balance, Rules = result[1], result[2]
 else
-	Balance, Rules, Robot = MODULES.Balance, MODULES.Rules, MODULES.Robot
+	Balance, Rules, Robot, Schema = MODULES.Balance, MODULES.Rules, MODULES.Robot, MODULES.Schema
 end
 
 local checks, failed = 0, {}
@@ -251,6 +251,48 @@ if Robot then
 			ok(longest <= 15, `{name}: {longest} tries at one track`)
 		end
 	end
+end
+
+-- What is saved (ServerScriptService/Services/DataSchema), only without Studio
+if Schema then
+	local function same(a, b)
+		if type(a) ~= "table" or type(b) ~= "table" then
+			return a == b
+		end
+		for key, value in a do
+			if not same(value, b[key]) then
+				return false
+			end
+		end
+		for key in b do
+			if a[key] == nil then
+				return false
+			end
+		end
+		return true
+	end
+	local deps = { passUse = function() end }
+	ok(same(Schema.migrate(nil, deps), Schema.migrate(Schema.defaults(), deps)), "data: a new player is the same both ways")
+	local new = Schema.migrate(nil, deps)
+	ok(new.level == 1 and new.money == 0 and new.gems == 0 and new.upgrades.Herd == 0, "data: a new player starts at zero")
+	ok(Schema.defaults().garden ~= Schema.defaults().garden, "data: every player gets his own tables")
+	local old = Schema.migrate({ money = 50, upgrades = { Herd = 2 }, level = 999 }, deps)
+	ok(old.money == 50 and old.upgrades.Herd == 2, "data: what was saved stays")
+	ok(old.upgrades.Horns == 0 and old.gems == 0 and next(old.garden) == nil, "data: what was missing is filled in")
+	ok(old.level == Rules.levels(), "data: a level that is no more becomes the last one")
+
+	local shown = {}
+	local player = { SetAttribute = function(_, name, value) shown[name] = value end }
+	local data = Schema.defaults()
+	data.money, data.gems, data.level, data.best, data.stuck = 70, 25, 6, 31.5, 2
+	data.upgrades.Money = 3
+	data.garden.HayPile = 2
+	data.saved.Cow, data.saved.Goat = 1, 2
+	Schema.publish(player, data)
+	ok(shown.Money == 70 and shown.Gems == 25 and shown.Level == 6 and shown.Best == 31.5 and shown.Stuck == 2,
+		"data: the numbers reach the client")
+	ok(shown.Herd == 0 and shown.Horns == 0 and shown.MoneyLevel == 3, "data: the upgrades reach the client")
+	ok(shown.Garden == "HayPile:2" and shown.Saved == "Goat:2,Cow:1", "data: the garden reaches the client")
 end
 
 assert(#failed == 0, `{#failed} of {checks} failed:\n` .. table.concat(failed, "\n", 1, math.min(#failed, 20)))

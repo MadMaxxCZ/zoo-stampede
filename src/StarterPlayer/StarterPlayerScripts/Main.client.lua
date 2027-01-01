@@ -32,8 +32,9 @@ local player = Players.LocalPlayer
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 workspace:WaitForChild("Map")
 
-while not player:GetAttribute("Lane") do
-	player:GetAttributeChangedSignal("Lane"):Wait()
+-- "Level" comes last, when the saved game is loaded
+while not player:GetAttribute("Level") do
+	player:GetAttributeChangedSignal("Level"):Wait()
 end
 local lane = player:GetAttribute("Lane")
 local laneX = Layout.laneX(lane)

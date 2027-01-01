@@ -16,5 +16,8 @@ local function load(name)
 end
 
 local shared = { Balance = load("Balance"), Rules = load("Rules") }
+local services = { ReplicatedStorage = { Shared = { Balance = "Balance", Rules = "Rules" } } }
+shared.Schema = run("src/ServerScriptService/Services/DataSchema.lua",
+	{ game = { GetService = function(_, name) return services[name] end }, require = load })
 shared.Robot = run("tools/sim/RobotPlayer.lua", { MODULES = shared })
 print(run("tools/tests/rules_test.lua", { MODULES = shared }))

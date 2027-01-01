@@ -1,6 +1,6 @@
 -- Money, upgrades and runs. The client only draws: it sends which gate and cage it chose, the
--- server plays the run again with Shared/Rules and pays its own result.
--- Nothing is saved yet (prototype).
+-- server plays the run again with Shared/Rules and pays its own result. What a player owns
+-- is saved by DataService in the shape of DataSchema; here only what lasts one visit.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,6 +8,7 @@ local Balance = require(ReplicatedStorage.Shared.Balance)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local GardenBuilder = require(script.Parent.GardenBuilder)
+local DataService = require(script.Parent.DataService)
 
 local GameService = {}
 
@@ -15,26 +16,6 @@ local EARLIEST = 0.9 -- a run may not end sooner than this part of its own lengt
 local BUY_PAUSE = 0.1
 
 local sessions = {}
-
-local function publish(player, session)
-	player:SetAttribute("Money", session.money)
-	player:SetAttribute("Herd", session.upgrades.Herd)
-	player:SetAttribute("Horns", session.upgrades.Horns)
-	player:SetAttribute("MoneyLevel", session.upgrades.Money)
-	player:SetAttribute("Best", session.best)
-	player:SetAttribute("Level", session.level)
-	player:SetAttribute("Gems", session.gems)
-	player:SetAttribute("Garden", Rules.packGarden(session.garden))
-	player:SetAttribute("Stuck", session.stuck)
-	-- golden animals in the garden with their best star, e.g. "Goat:2,Cow:1"
-	local saved = {}
-	for _, kind in Balance.Order do
-		if session.saved[kind] then
-			table.insert(saved, kind .. ":" .. session.saved[kind])
-		end
-	end
-	player:SetAttribute("Saved", table.concat(saved, ","))
-end
 
 local function freePlot()
 	local taken = {}
@@ -74,28 +55,23 @@ local function toStart(character)
 	character:PivotTo(CFrame.new(0, 4, Layout.SpawnZ))
 end
 
+-- what is saved, nil until it is loaded: nothing can be done or bought before that
+local function playing(player)
+	local session = sessions[player]
+	return session, session and DataService.get(player)
+end
+
 local function join(player)
 	local session = {
 		lane = freeLane(),
 		plot = freePlot(),
-		saved = {}, -- [kind] = best star it was brought home on
-		garden = {}, -- [item id] = level
-		gems = 0,
-		money = 0,
-		upgrades = { Herd = 0, Horns = 0, Money = 0 },
-		best = 0,
-		stuck = 0,
-		level = 1,
-		cleared = 0, -- the highest level won: gems are paid once
 		run = nil,
 		bought = 0,
-		tries = 0,
 	}
-	sessions[player] = session
+	sessions[player] = session -- before the load, which waits: the garden is taken
 	player:SetAttribute("Lane", session.lane)
 	player:SetAttribute("Plot", session.plot)
 	nameGarden(session.plot, player.DisplayName)
-	publish(player, session)
 
 	local function spawned(character)
 		session.run = nil
@@ -110,19 +86,25 @@ local function join(player)
 	if player.Character then
 		spawned(player.Character)
 	end
+
+	local data = DataService.load(player)
+	if data and sessions[player] == session then
+		GardenBuilder.items(workspace.Map.Gardens, session.plot, data.garden)
+		DataService.publish(player)
+	end
 end
 
 local function startRun(player)
-	local session = sessions[player]
-	if not session then
+	local session, data = playing(player)
+	if not data then
 		return nil
 	end
 	session.run = {
 		started = os.clock(),
-		upgrades = table.clone(session.upgrades),
-		stuck = session.stuck,
-		level = session.level,
-		bonus = Rules.gardenBonus(session.garden),
+		upgrades = table.clone(data.upgrades),
+		stuck = data.stuck,
+		level = data.level,
+		bonus = Rules.gardenBonus(data.garden),
 	}
 	return {
 		Upgrades = session.run.upgrades,
@@ -132,9 +114,9 @@ local function startRun(player)
 end
 
 local function finishRun(player, sent)
-	local session = sessions[player]
+	local session, data = playing(player)
 	local run = session and session.run
-	if not run then
+	if not run or not data then
 		return nil
 	end
 	local track = Rules.trackFor(run.level)
@@ -145,29 +127,29 @@ local function finishRun(player, sent)
 		return nil
 	end
 	session.run = nil
-	session.tries += 1
+	data.tries += 1
 
-	local record = result.Percent > session.best + 0.05
+	local record = result.Percent > data.best + 0.05
 	local pay = Rules.pay(track, result.Percent, run.upgrades.Money, result.Win, run.bonus)
 	local gems = 0
-	session.money += pay
-	session.stuck = if record then 0 else session.stuck + 1
-	session.best = math.max(session.best, result.Percent)
+	data.money += pay
+	data.stuck = if record then 0 else data.stuck + 1
+	data.best = math.max(data.best, result.Percent)
 	if result.Win then
 		if result.Special then
-			session.saved[track.Special] = math.max(session.saved[track.Special] or 0, track.Star)
+			data.saved[track.Special] = math.max(data.saved[track.Special] or 0, track.Star)
 		end
-		if run.level > session.cleared then
+		if run.level > data.cleared then
 			gems = Rules.gems(result.Special)
-			session.gems += gems
-			session.cleared = run.level
+			data.gems += gems
+			data.cleared = run.level
 		end
-		session.level = Rules.advance(run.level)
-		session.best = 0
-		session.stuck = 0
+		data.level = Rules.advance(run.level)
+		data.best = 0
+		data.stuck = 0
 	end
-	publish(player, session)
-	print(`[run] {player.Name} try {session.tries}: {math.floor(result.Percent)} %, win {result.Win}, +{pay}`)
+	DataService.publish(player)
+	print(`[run] {player.Name} try {data.tries}: {math.floor(result.Percent)} %, win {result.Win}, +{pay}`)
 
 	return {
 		Pay = pay,
@@ -177,49 +159,49 @@ local function finishRun(player, sent)
 		Record = record,
 		Win = result.Win,
 		Special = result.Win and result.Special,
-		Next = if session.level ~= run.level then Rules.trackName(session.level) else nil,
+		Next = if data.level ~= run.level then Rules.trackName(data.level) else nil,
 		Close = Rules.close(result),
 		Left = result.Left,
 	}
 end
 
 local function buy(player, kind)
-	local session = sessions[player]
-	if not session or session.run or not Balance.Upgrades[kind] then
+	local session, data = playing(player)
+	if not data or session.run or not Balance.Upgrades[kind] then
 		return false
 	end
 	if os.clock() - session.bought < BUY_PAUSE then
 		return false
 	end
-	local price = Rules.price(kind, session.upgrades[kind])
-	if session.money < price then
+	local price = Rules.price(kind, data.upgrades[kind])
+	if data.money < price then
 		return false
 	end
 	session.bought = os.clock()
-	session.money -= price
-	session.upgrades[kind] += 1
-	publish(player, session)
+	data.money -= price
+	data.upgrades[kind] += 1
+	DataService.publish(player)
 	return true
 end
 
 -- one level of a thing in the garden, paid in gems
 local function buyGarden(player, id)
-	local session = sessions[player]
-	if not session or session.run or type(id) ~= "string" then
+	local session, data = playing(player)
+	if not data or session.run or type(id) ~= "string" then
 		return false
 	end
 	if os.clock() - session.bought < BUY_PAUSE then
 		return false
 	end
-	local price = Rules.gardenPrice(session.garden, id)
-	if not price or session.gems < price then
+	local price = Rules.gardenPrice(data.garden, id)
+	if not price or data.gems < price then
 		return false
 	end
 	session.bought = os.clock()
-	session.gems -= price
-	session.garden[id] = (session.garden[id] or 0) + 1
-	GardenBuilder.items(workspace.Map.Gardens, session.plot, session.garden)
-	publish(player, session)
+	data.gems -= price
+	data.garden[id] = (data.garden[id] or 0) + 1
+	GardenBuilder.items(workspace.Map.Gardens, session.plot, data.garden)
+	DataService.publish(player)
 	return true
 end
 
@@ -239,6 +221,7 @@ function GameService.start()
 	remotes.Parent = ReplicatedStorage
 
 	Players.PlayerAdded:Connect(join)
+	-- nothing here may wait before the last save
 	Players.PlayerRemoving:Connect(function(player)
 		local session = sessions[player]
 		if session then
@@ -246,9 +229,10 @@ function GameService.start()
 			GardenBuilder.items(workspace.Map.Gardens, session.plot, {})
 		end
 		sessions[player] = nil
+		DataService.release(player)
 	end)
 	for _, player in Players:GetPlayers() do
-		join(player)
+		task.spawn(join, player) -- a load waits, the others must not wait for it
 	end
 end
 
