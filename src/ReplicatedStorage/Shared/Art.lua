@@ -126,7 +126,7 @@ Art.SceneryAtlas = {
 	Winter = "rbxassetid://133057873190256",
 	-- the bosses at the end of every track (assets/ui/boss_*.png)
 	Boss0 = "rbxassetid://106643994685909",
-	Boss1 = "rbxassetid://118296933450536",
+	Boss1 = "rbxassetid://94816723562618",
 	Boss2 = "rbxassetid://123472796331108",
 }
 local SCENERY = {
