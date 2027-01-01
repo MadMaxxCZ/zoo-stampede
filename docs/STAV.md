@@ -4,7 +4,7 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 
 ## Další krok
 
-**Max zapne Game Settings → Security → Enable Studio Access to API Services** (bez toho hra ve Studiu hráče při vstupu vyhodí, že nejde načíst uložení). Pak zkouška uložení: Play, něco vyhrát a koupit, Stop, Play znovu. Potom **David a Adam zahrají**.
+**Max zahraje s ukládáním** (Play, vyhrát a koupit, Stop, Play znovu), potom **David a Adam zahrají**.
 
 ## Hotové
 
@@ -40,11 +40,12 @@ Krátce: co je hotové, co je netestované, co je další. Starší záznamy zkr
 - 1. 1. 2027: **brány a klece se dají opravdu volit** (krok 2 z návrhu): v Town, Harbor a Beach je `x2` lepší ve 46 až 62 % bran a klec stojí 23 až 33 % stáda (dřív 0 % a `x2` skoro vždy). Zoo beze změny. Zdi v Town zhruba poloviční (první 24 místo 47). Celý test v Lune prošel (2662), robot: 23 až 27 pokusů. Děti to nehrály. Nárazy po skupinách (potřeba před hvězdami) nepostavené.
 - 1. 1. 2027: **hvězdy, gemy a zahrádky** (kroky 3 a 4 z návrhu). Po pláži jdou cesty znovu s hvězdou, zatím 5 hvězd = 20 kol (`Rules.trackFor(level)`). Velká stáda narážejí po skupinách (`Rules.ram`). Za každé nově vyhrané kolo 10 gemů, se zlatým zvířetem 15; zlaté zvíře v zahrádce nese hvězdy. Server pro 8, zahrádky 60 × 60, na začátku prázdné; Lawn a Pond po 8 věcech × 3 úrovně za gemy (Pond po 12 koupích), hotová část dává +5 % peněz. Obchod je `Controllers/GardenShop` (tlačítka nad místy). Lune: 2995 kontrol, robot projde všech 20 kol. V Play na počítači: výhra v Zoo (+15 gemů), koupě balíku sena kliknutím, prohra, vzhled všech věcí na 3. úrovni, cesta 20. kola z lobby, bez chyb.
 - 1. 1. 2027: **ukládání** (`DataService` 0.4.1 z forge, tvar v `DataSchema`, úložiště `PlayerData_v1`): peníze, vylepšení, kolo, gemy, zahrádka, zlatá zvířata. `playGuard` pryč, před Play nad skutečnými daty `/forge:play-test`. Server nastavený na 8 hráčů přes Open Cloud. Lune 3004; v Play s náhradním úložištěm v paměti prošlo načtení, nákupy a poslední uložení.
+- 1. 1. 2027: **ukládání ověřené na skutečném úložišti** (Play ve Studiu, Max zapnul API): nový hráč, uložení po Stop a uvolněný zámek, načtení po dalším Play (peníze, vylepšení, kolo, gemy, zahrádka, zlatá kráva, i na obrazovce). Testovací uložení smazané (před zkouškou žádné nebylo).
 - **Gemů je zatím málo:** nejvýš 300 (20 kol × 15), Lawn stojí 280 a Pond 560. Celý jde koupit jen trávník; další gemy přinesou cesta dne nebo další světy.
 
 ## Netestované
 
-- **Ukládání na skutečném úložišti** (Studio k němu nemělo povolený přístup): uložit, odejít, vrátit se. Před vydáním Max přidá v Creator Hubu vzor RTBF `User_{UserId}` pro `PlayerData_v1` a `PlayerBackup_forge`.
+- **Ukládání:** odchod a návrat ve vydané hře (jiný server, zámek relace), víc hráčů najednou. Před vydáním Max přidá v Creator Hubu vzor RTBF `User_{UserId}` pro `PlayerData_v1` a `PlayerBackup_forge`.
 - **Hvězdy a zahrádky:** hra od 2. hvězdy (jen robot), část Pond koupená ve hře, bonus +5 %, zlaté zvíře se dvěma hvězdami po výhře, 8 hráčů a cizí zahrádky, telefon (tlačítka v zahrádce, výkon). Nástroj na snímky neukáže tlačítka navrchu (`AlwaysOnTop`); vzhled ověřen s vypnutým, klikání se zapnutým.
 - **Cesty:** výhra ve městě, přístavu a na pláži, opakování pláže, zlatá kráva, nosorožec a slon v zahrádce, dva hráči na různých cestách.
 - **Lobby:** dva a víc hráčů (cizí stáda a zahrádky), 20 hráčů, telefon (dotyk, výška obrazovky, snímky), otáčení kamerou, klávesa E u cedule, přeběh stáda do zahrádky po výhře (kamera), respawn během běhu.
