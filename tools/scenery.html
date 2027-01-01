@@ -387,6 +387,134 @@ const penguin = () => sprite(() => {
   poly([[228, 270], [284, 270], [256, 306]], "#ff9a2b", 6); line(164, 318, 348, 318, "#ef5350", 28, 6);
 });
 
+// --- Bosses: what stands at the end of every track instead of the last wall ------------
+// cross eyes, but never scary: white, a dot, a slanted brow
+function cross(x, y, gap, r) {
+  for (const w of [-1, 1]) {
+    const ex = x + w * gap;
+    oval(ex, y, r, r * 1.1, "#ffffff", 7); oval(ex - w * r * 0.15, y + r * 0.2, r * 0.45, r * 0.55, INK, 0); oval(ex - w * r * 0.15 + 5, y + r * 0.02, r * 0.14, r * 0.14, "#ffffff", 0);
+    line(ex + w * r * 1.15, y - r * 1.55, ex - w * r * 0.85, y - r * 0.85, INK, r * 0.42);
+  }
+}
+const grin = (x, y, w) => { paint(() => { c.moveTo(x - w, y); c.quadraticCurveTo(x, y + w * 0.9, x + w, y); c.closePath(); }, "#7a2a35", y, y + w * 0.5, 7); rect(x - w * 0.62, y + 2, w * 0.36, w * 0.2, 4, "#ffffff", 4); rect(x + w * 0.26, y + 2, w * 0.36, w * 0.2, 4, "#ffffff", 4); };
+const crown = (x, y, w) => poly([[x - w, y], [x - w, y - w * 0.9], [x - w / 2, y - w * 0.4], [x, y - w], [x + w / 2, y - w * 0.4], [x + w, y - w * 0.9], [x + w, y]], "#ffc421", 7);
+
+const zooGate = () => sprite(() => {
+  for (const x of [20, 416]) { rect(x, 120, 76, 370, 12, "#c87a38"); oval(x + 38, 108, 46, 42, "#ffc421"); }
+  rect(86, 200, 340, 290, 16, "#e39a4c"); for (let x = 132; x < 420; x += 48) line(x, 210, x, 480, "#b96f30", 9);
+  for (const y of [226, 450]) rect(80, y, 352, 30, 8, "#8f9bb8");
+  cross(256, 312, 68, 38); grin(256, 386, 78);
+});
+const truck = () => sprite(() => {
+  const g = "#47a85a";
+  rect(54, 130, 404, 290, 40, g, 9); for (const x of [120, 392]) line(x, 150, x, 220, mix(g, -0.25), 14);
+  rect(104, 170, 304, 150, 30, "#bfe8ff", 8); cross(256, 252, 70, 36);
+  rect(86, 344, 340, 76, 18, "#dfe4ee", 8); for (let x = 140; x < 380; x += 34) line(x, 358, x, 406, "#5c6478", 10);
+  for (const x of [106, 406]) oval(x, 372, 24, 24, "#ffe14d", 6);
+  for (const x of [120, 392]) { oval(x, 452, 48, 40, "#2d3142", 8); oval(x, 452, 18, 16, "#aab2c4", 5); }
+  rect(216, 96, 80, 36, 12, "#ff9a2b", 7);
+});
+const bigCrane = () => sprite(() => {
+  const y = "#ffc421";
+  for (const x of [120, 392]) { line(x, 480, x, 200, y, 52, 9); rect(x - 48, 456, 96, 34, 10, "#5c6478"); }
+  for (let t = 250; t < 440; t += 70) line(134, t + 50, 378, t, y, 16, 6);
+  rect(40, 70, 432, 44, 10, y); rect(132, 104, 248, 170, 30, "#ef5350", 9); rect(164, 132, 184, 100, 18, "#cdefff", 7);
+  cross(256, 188, 46, 26);
+  line(440, 114, 440, 300, "#5c6478", 10, 5); stroke("#5c6478", 16, () => c.arc(440, 322, 24, -1.2, 3.4), 5);
+});
+const crab = () => sprite(() => {
+  const r = "#ef5b45";
+  for (const w of [-1, 1]) {
+    for (const [dy, ex] of [[0, 210], [36, 190], [68, 150]]) { stroke(r, 26, () => { c.moveTo(256 + w * 110, 370 + dy * 0.6); c.quadraticCurveTo(256 + w * ex, 350 + dy, 256 + w * ex, 470); }, 8); }
+    stroke(r, 40, () => { c.moveTo(256 + w * 130, 320); c.quadraticCurveTo(256 + w * 230, 300, 256 + w * 184, 200); }, 8);
+    paint(() => { c.ellipse(256 + w * 176, 150, 74, 82, 0, w > 0 ? -1.2 : -0.6, w > 0 ? 3.8 : 4.4); c.lineTo(256 + w * 176, 150); c.closePath(); }, r, 68, 232, 9);
+  }
+  oval(256, 360, 170, 108, r, 9); oval(256, 400, 110, 50, "#ffb59a", 0);
+  cross(256, 320, 58, 36); grin(256, 378, 62); crown(256, 236, 52);
+});
+const gorilla = () => sprite(() => {
+  const f = "#5a5566", skin = "#c9a58f";
+  for (const w of [-1, 1]) { stroke(f, 72, () => { c.moveTo(256 + w * 120, 260); c.quadraticCurveTo(256 + w * 200, 320, 256 + w * 178, 440); }, 9); oval(256 + w * 178, 452, 52, 40, skin, 8); oval(256 + w * 78, 456, 58, 34, f, 8); }
+  oval(256, 336, 142, 130, f, 9); oval(256, 356, 88, 86, skin, 7); line(256, 300, 256, 420, mix(skin, -0.2), 8);
+  for (const x of [134, 378]) { oval(x, 140, 40, 40, f); oval(x, 140, 20, 20, skin, 0); }
+  oval(256, 160, 120, 112, f, 9); oval(256, 196, 88, 76, skin, 7);
+  cross(256, 156, 42, 28); oval(242, 204, 8, 6, INK, 0); oval(270, 204, 8, 6, INK, 0); grin(256, 226, 48);
+});
+const trexBoss = () => sprite(() => {
+  const g = "#4f9e34", belly = "#f6e3a1";
+  for (const x of [176, 336]) { line(x, 380, x, 466, g, 66, 9); rect(x - 52, 452, 104, 38, 16, g, 8); }
+  oval(256, 360, 128, 112, g, 9); oval(256, 380, 72, 82, belly, 0);
+  for (const w of [-1, 1]) { line(256 + w * 104, 316, 256 + w * 172, 356, g, 30, 8); line(256 + w * 172, 356, 256 + w * 168, 390, g, 18, 6); }
+  for (let i = -2; i <= 2; i++) poly([[256 + i * 50 - 22, 62], [256 + i * 50, 8], [256 + i * 50 + 22, 62]], "#ef9a4c", 7);
+  rect(96, 50, 320, 250, 100, g, 9);
+  cross(256, 130, 66, 38); for (const x of [230, 282]) oval(x, 190, 9, 7, INK, 0);
+  rect(140, 208, 232, 66, 30, "#7a2a35", 8); for (let x = 154; x < 350; x += 36) { poly([[x, 210], [x + 16, 240], [x + 32, 210]], "#ffffff", 5); poly([[x, 272], [x + 16, 246], [x + 32, 272]], "#ffffff", 5); }
+});
+const mummy = () => sprite(() => {
+  const w = "#e9e0c4", d = "#b9ad8c";
+  for (const x of [206, 306]) rect(x - 36, 392, 72, 98, 20, w, 8);
+  for (const s of [-1, 1]) { line(256 + s * 96, 300, 256 + s * 196, 262, w, 48, 9); oval(256 + s * 204, 258, 32, 30, w, 8); }
+  rect(150, 250, 212, 180, 60, w, 9); oval(256, 180, 118, 112, w, 9);
+  for (const [x0, y0, x1, y1] of [[150, 128, 362, 156], [140, 230, 366, 208], [160, 268, 356, 292], [152, 330, 360, 312], [156, 366, 360, 388], [176, 410, 340, 404], [174, 440, 238, 446], [272, 452, 340, 444]]) line(x0, y0, x1, y1, d, 11);
+  rect(166, 154, 180, 66, 30, "#3a3326", 6); cross(256, 190, 44, 25);
+  crown(256, 80, 66); oval(256, 56, 11, 11, "#ef5350", 5);
+});
+const whale = () => sprite(() => {
+  const b = "#3f86e0", pale = "#e4f3ff";
+  const body = () => {
+    c.moveTo(22, 336);
+    c.bezierCurveTo(22, 208, 118, 156, 220, 158);
+    c.bezierCurveTo(318, 160, 362, 252, 398, 282);
+    c.bezierCurveTo(428, 296, 432, 250, 420, 196); // up the tail
+    c.bezierCurveTo(374, 192, 336, 160, 340, 108); // left fluke
+    c.bezierCurveTo(390, 106, 424, 124, 434, 156);
+    c.bezierCurveTo(440, 114, 466, 84, 506, 80);   // right fluke
+    c.bezierCurveTo(510, 142, 490, 184, 458, 196);
+    c.bezierCurveTo(488, 300, 458, 420, 348, 458);
+    c.bezierCurveTo(206, 506, 22, 468, 22, 336);
+    c.closePath();
+  };
+  // the fountain, behind the head
+  for (const s of [-1, 1]) stroke("#9fe0ff", 22, () => { c.moveTo(206, 166); c.bezierCurveTo(206 + s * 6, 70, 206 + s * 50, 44, 206 + s * 84, 88); }, 6);
+  for (const [x, y, r] of [[96, 128, 14], [318, 60, 11], [206, 50, 17]]) oval(x, y, r, r * 1.15, "#9fe0ff", 6);
+  paint(body, b, 80, 490, 0);
+  c.save(); c.beginPath(); body(); c.clip();
+  oval(190, 478, 260, 118, pale, 0);
+  for (const y of [420, 446, 472]) stroke("#a9cfee", 8, () => { c.moveTo(20, y - 30); c.quadraticCurveTo(190, y + 22, 440, y - 58); });
+  oval(160, 212, 62, 26, mix(b, 0.35), 0, -0.4); // shine
+  c.restore();
+  c.beginPath(); body(); c.strokeStyle = INK; c.lineWidth = 10; c.stroke();
+  cross(190, 288, 80, 42);
+  for (const x of [66, 318]) oval(x, 350, 26, 16, "#ff8fa8", 0);
+  grin(192, 356, 88);
+  paint(() => { c.moveTo(330, 370); c.bezierCurveTo(420, 356, 472, 404, 462, 448); c.bezierCurveTo(412, 452, 350, 430, 322, 396); c.closePath(); }, "#3272c4", 360, 452, 9); // flipper
+});
+const snowGiant = () => sprite(() => {
+  const w = "#eef6ff";
+  oval(256, 396, 156, 96, w, 9); oval(256, 252, 116, 98, w, 9); oval(256, 126, 88, 78, w, 9);
+  rect(168, 44, 176, 22, 8, "#3b4660"); rect(196, 8, 120, 44, 8, "#3b4660");
+  cross(256, 112, 36, 23); poly([[256, 134], [350, 160], [256, 166]], "#ff8a2b", 7);
+  grin(256, 172, 38); line(158, 198, 354, 198, "#ef5350", 38, 8);
+  for (const y of [250, 300, 372]) oval(256, y, 15, 15, INK, 0);
+  for (const s of [-1, 1]) { line(256 + s * 100, 240, 256 + s * 214, 176, "#7a4a33", 20, 7); for (const [dx, dy] of [[30, -40], [44, 0]]) line(256 + s * 200, 184, 256 + s * (200 + dx), 184 + dy, "#7a4a33", 11, 5); }
+});
+const bossCake = () => sprite(() => {
+  const tier = (x, y, w, h, col) => { rect(x, y, w, h, 20, col, 9); stroke("#ffffff", 26, () => { c.moveTo(x + 6, y + 10); for (let i = x + 40; i <= x + w + 1; i += 40) c.quadraticCurveTo(i - 20, y + 44, Math.min(i, x + w - 6), y + 10); }, 4); };
+  oval(256, 476, 230, 18, "#aab2c4", 7);
+  tier(52, 344, 408, 128, "#c07a3c"); tier(110, 224, 292, 120, "#ff9ac8"); tier(166, 124, 180, 100, "#c07a3c");
+  for (const x of [206, 256, 306]) { rect(x - 8, 66, 16, 60, 5, "#5fc8f0", 5); oval(x, 50, 13, 20, "#ffc421", 5); }
+  cross(256, 270, 58, 30); grin(256, 400, 72);
+  for (const x of [92, 176, 340, 420]) oval(x, 440, 18, 18, "#ef5350", 6);
+});
+const ufo = () => sprite(() => {
+  paint(() => { c.moveTo(170, 310); c.lineTo(342, 310); c.lineTo(430, 486); c.lineTo(82, 486); c.closePath(); }, "#fff6b0", 310, 486, 0);
+  paint(() => { c.ellipse(256, 226, 132, 130, 0, Math.PI, 0); c.closePath(); }, "#a8e4ff", 96, 226, 9);
+  oval(256, 188, 62, 54, "#8bd45c", 8); cross(256, 180, 26, 17); line(256, 134, 256, 104, "#8bd45c", 9, 4); oval(256, 98, 13, 13, "#ff6fa3", 5);
+  oval(256, 272, 244, 80, "#aab2c4", 9); oval(256, 250, 180, 40, "#d9dde8", 0);
+  for (let i = 0; i < 6; i++) oval(76 + i * 72, 292 + Math.sin(i / 5 * Math.PI) * 30, 22, 20, i % 2 ? "#ffe14d" : "#ff6fa3", 6);
+});
+const BOSSES = [zooGate, truck, bigCrane, crab, gorilla, trexBoss, mummy, whale, snowGiant, bossCake, ufo];
+
 // --- the mock: a camera behind the herd ---------------------------------------------
 const W = 800, H = 550, HOR = 170, F = 520, UP = 17;
 const at = (x, y, z) => [W / 2 + F * x / z, HOR + F * (UP - y) / z];
@@ -462,6 +590,20 @@ screen.fillStyle = INK; screen.fillRect(798, 0, 4, 1650); for (const y of [548, 
 
 // ?atlas=N: only the four drawings of place N, as one 1024 px picture (assets/ui/scenery_*.png)
 const ATLASES = [[giraffe, leafy, kiosk, shrub], [shop, tall, cottage, lamp], [containers, ship, crane, lighthouse], [palm, umbrella, tower, castle], [vines, leaves, temple, monkey], [pyramid, camel, sphinx, obelisk], [rex, volcano, bronto, nest], [rocket, dome, alien, crater], [coral, octopus, wreck, seaweed], [lolly, ginger, cupcake, canes], [snowman, pine, igloo, penguin]];
+const boss = new URLSearchParams(location.search).get("boss");
+if (boss !== null) { // ?boss=N: four bosses as one 1024 px picture (assets/ui/boss_N.png)
+  const a = document.getElementById("a"); a.width = a.height = 1024;
+  document.body.style.background = document.documentElement.style.background = "transparent";
+  const drawn = BOSSES.slice(boss * 4, boss * 4 + 4).map((f) => f());
+  drawn.forEach((img, i) => a.getContext("2d").drawImage(img, (i % 2) * 512, Math.floor(i / 2) * 512));
+}
+if (new URLSearchParams(location.search).has("bosses")) { // all of them on one sheet
+  const a = document.getElementById("a"); a.width = 1600; a.height = 1200;
+  const x = a.getContext("2d"); x.fillStyle = "#8fd6f2"; x.fillRect(0, 0, 1600, 1200);
+  const names = ["Zoo", "Town", "Harbor", "Beach", "Jungle", "Dino Valley", "Egypt", "Ocean", "Snow", "Candy Land", "Moon"];
+  const drawn = BOSSES.map((f) => f());
+  drawn.forEach((img, i) => { const px = (i % 4) * 400, py = Math.floor(i / 4) * 400; x.drawImage(img, px + 20, py + 6, 360, 360); x.font = "bold 30px Arial"; x.textAlign = "center"; x.lineWidth = 7; x.strokeStyle = INK; x.strokeText(names[i], px + 200, py + 390); x.fillStyle = "#fff"; x.fillText(names[i], px + 200, py + 390); });
+}
 const wanted = new URLSearchParams(location.search).get("atlas");
 if (wanted !== null) {
   const a = document.getElementById("a"); a.width = a.height = 1024;

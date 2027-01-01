@@ -136,8 +136,8 @@ end
 
 -- A wall of boards with dark gaps between them and two rails across, as in the trial. Every
 -- piece is called "Chunk" and can be knocked out while the herd rams it.
-local function wall(model, event, z, last)
-	local height = if last then 16.5 else 11
+local function wall(model, event, z)
+	local height = 11
 	local columns, rows = 9, 3
 	local width = Layout.LaneWidth / columns
 	local left = laneX - Layout.LaneWidth / 2
@@ -165,10 +165,42 @@ local function wall(model, event, z, last)
 	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(laneX, height * 0.58, z + 1), GOLD)
 	plate.Transparency = 1
 	plate.Name = "Plate"
-	if last then
-		sign(plate, "WAY OUT", GOLD, Vector2.new(16, 4), height * 0.62)
-	end
 	return sign(plate, "", WHITE, Vector2.new(20, 8.5))
+end
+
+local BOSS_SIZE = 24 -- the running camera sees up to about 25 studs high
+
+-- The last wall of a track is a boss: a big drawing with the same number in front of it
+local function boss(model, z, track)
+	local body = Art.standing("Boss" .. track.Id, BOSS_SIZE)
+	body.Position += Vector3.new(laneX, 0, z - 4)
+	body.Parent = model
+	local plate = part(model, Vector3.new(1, 1, 1), Vector3.new(laneX, BOSS_SIZE - 2.5, z + 1), GOLD)
+	plate.Transparency = 1
+	sign(plate, "BOSS", GOLD, Vector2.new(10, 3.4), 4.8)
+	return sign(plate, "", WHITE, Vector2.new(15, 6.4)), body
+end
+
+-- A hit boss jumps and blushes
+local function flinch(body)
+	local rest = body:GetAttribute("Rest") or body.Position
+	body:SetAttribute("Rest", rest)
+	body.Position = rest + Vector3.new((math.random() - 0.5) * 2.4, math.random() * 1.2, 0)
+	local image = body.Art.Picture
+	image.ImageColor3 = Color3.fromRGB(255, 160, 160)
+	TweenService:Create(image, TweenInfo.new(0.2), { ImageColor3 = WHITE }):Play()
+	TweenService:Create(body, TweenInfo.new(0.2), { Position = rest }):Play()
+end
+
+-- Nobody gets hurt: a beaten boss spins away into the sky and gets small
+local function flyAway(body)
+	body.Parent = folder
+	body.Art.Shadow:Destroy()
+	local info = TweenInfo.new(1.1, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	TweenService:Create(body, info, { Position = body.Position + Vector3.new(22, 55, -30) }):Play()
+	TweenService:Create(body.Art, info, { Size = UDim2.fromScale(2, 2) }):Play()
+	TweenService:Create(body.Art.Picture, info, { Rotation = 720 }):Play()
+	task.delay(1.15, body.Destroy, body)
 end
 
 function Course.clear()
@@ -228,7 +260,13 @@ function Course.build(track, lane)
 			gate(model, event, z)
 		else
 			thing.hard = Rules.hardness(track, event)
-			thing.number = if event.Wall then wall(model, event, z, event.At == 100) else cage(model, event, z, track)
+			if not event.Wall then
+				thing.number = cage(model, event, z, track)
+			elseif event.At == 100 then
+				thing.number, thing.boss = boss(model, z, track)
+			else
+				thing.number = wall(model, event, z)
+			end
 			thing.whole = thing.hard
 			thing.number.Text = Rules.format(thing.hard)
 		end
@@ -285,7 +323,12 @@ function Course.hit(index, left)
 	punch(thing.number)
 	local at = thing.number.Parent.Parent.Position
 	local spot = at + Vector3.new(math.random(-11, 11), math.random(-3, 1), 0)
-	Fx.splinters(spot, 2, wood)
+	if thing.boss then
+		flinch(thing.boss)
+		Fx.sparks(spot, 4)
+	else
+		Fx.splinters(spot, 2, wood)
+	end
 	Fx.dust(spot, false)
 	Sfx.play("Hit", 1.3 - 0.4 * left / whole)
 
@@ -324,6 +367,9 @@ function Course.shatter(index)
 		if child:IsA("BasePart") and child.Transparency < 1 and child.ClassName == "Part" and child.Color ~= INK then
 			loose(child, 1.2)
 		end
+	end
+	if thing.boss then
+		flyAway(thing.boss)
 	end
 	thing.model:Destroy() -- with it the animals that were inside: they have joined the herd
 	Fx.dust(Vector3.new(at.X, 2, at.Z), true)

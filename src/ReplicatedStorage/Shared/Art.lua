@@ -124,6 +124,10 @@ Art.SceneryAtlas = {
 	Ocean = "rbxassetid://121473118303603",
 	Candy = "rbxassetid://99948097701708",
 	Winter = "rbxassetid://133057873190256",
+	-- the bosses at the end of every track (assets/ui/boss_*.png)
+	Boss0 = "rbxassetid://106643994685909",
+	Boss1 = "rbxassetid://118296933450536",
+	Boss2 = "rbxassetid://123472796331108",
 }
 local SCENERY = {
 	Giraffe = { "Zoo", 0 }, AppleTree = { "Zoo", 1 }, Kiosk = { "Zoo", 2 }, Shrub = { "Zoo", 3 },
@@ -137,6 +141,10 @@ local SCENERY = {
 	Coral = { "Ocean", 0 }, Octopus = { "Ocean", 1 }, Wreck = { "Ocean", 2 }, Seaweed = { "Ocean", 3 },
 	Lolly = { "Candy", 0 }, Gingerbread = { "Candy", 1 }, Cupcake = { "Candy", 2 }, Canes = { "Candy", 3 },
 	Snowman = { "Winter", 0 }, Pine = { "Winter", 1 }, Igloo = { "Winter", 2 }, Penguin = { "Winter", 3 },
+	-- "Boss" and the Id of the track
+	BossZoo = { "Boss0", 0 }, BossTown = { "Boss0", 1 }, BossHarbor = { "Boss0", 2 }, BossBeach = { "Boss0", 3 },
+	BossJungle = { "Boss1", 0 }, BossDino = { "Boss1", 1 }, BossEgypt = { "Boss1", 2 }, BossOcean = { "Boss1", 3 },
+	BossWinter = { "Boss2", 0 }, BossCandy = { "Boss2", 1 }, BossMoon = { "Boss2", 2 },
 }
 
 -- One of them standing at the origin, `size` studs high: move it by its position
