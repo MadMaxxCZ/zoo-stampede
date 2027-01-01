@@ -1,7 +1,8 @@
 <!doctype html>
 <meta charset="utf-8">
 <!-- The icon and thumbnail of the store page, put together from the drawings of the game.
-     ?icon=a  ?icon=b  (512 x 512)   ?thumb  (1920 x 1080) -->
+     A: the herd bursts through a wall. B: two gates ahead, seen from behind.
+     ?icon=a  ?icon=b  (512 x 512)   ?thumb=a  ?thumb=b  (1920 x 1080) -->
 <style>html,body{margin:0;overflow:hidden}</style>
 <canvas id="a"></canvas>
 <script>
@@ -10,30 +11,28 @@ const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = ()
 const cv = document.getElementById("a");
 const c = cv.getContext("2d");
 const INDEX = { Hen: 0, Goat: 1, Cow: 2, Rhino: 3, Elephant: 4, HenGold: 5, ElephantGold: 9, Kid: 10 };
-let atlas, boss1;
+let atlas, step, back, backStep;
 
 // an animal standing with its feet at (x, y), `size` = side of its square, leaning as it runs
-function animal(key, x, y, size, lean = 0) {
+function sprite(img, key, x, y, size, lean = 0) {
   const i = INDEX[key];
   c.save(); c.translate(x, y); c.rotate(lean);
   c.fillStyle = "rgba(29,36,51,0.25)"; c.beginPath(); c.ellipse(0, -size * 0.06, size * 0.34, size * 0.07, 0, 0, 7); c.fill();
-  c.drawImage(atlas, (i % 4) * 256 + 4, Math.floor(i / 4) * 256 + 4, 248, 248, -size / 2, -size * 0.93, size, size);
+  c.drawImage(img, (i % 4) * 256 + 4, Math.floor(i / 4) * 256 + 4, 248, 248, -size / 2, -size * 0.93, size, size);
   c.restore();
 }
-// one of the four bosses of boss_1.png (1 = T-Rex)
-const boss = (cell, x, y, size) => c.drawImage(boss1, (cell % 2) * 512, Math.floor(cell / 2) * 512, 512, 512, x - size / 2, y - size * 0.95, size, size);
-
+function poly(pts, fill, line = 0) {
+  c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+  c.fillStyle = fill; c.fill();
+  if (line) { c.lineJoin = "round"; c.strokeStyle = INK; c.lineWidth = line; c.stroke(); }
+}
+function disc(x, y, rx, ry, fill, line = 0) {
+  c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fillStyle = fill; c.fill();
+  if (line) { c.strokeStyle = INK; c.lineWidth = line; c.stroke(); }
+}
 function rays(x, y, r, a, b) {
-  c.fillStyle = a; c.fillRect(0, 0, cv.width, cv.height);
-  c.fillStyle = b;
+  c.fillStyle = a; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = b;
   for (let i = 0; i < 18; i++) { const t = (i / 18) * Math.PI * 2; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, t, t + Math.PI / 18); c.fill(); }
-}
-function plank(x, y, w, h, turn) {
-  c.save(); c.translate(x, y); c.rotate(turn);
-  c.fillStyle = "#d9893a"; c.strokeStyle = INK; c.lineWidth = Math.max(4, w * 0.12); c.lineJoin = "round";
-  c.beginPath(); c.moveTo(-w / 2, -h / 2); c.lineTo(w / 2, -h / 2 + w * 0.3); c.lineTo(w / 2, h / 2); c.lineTo(0, h / 2 - w * 0.4); c.lineTo(-w / 2, h / 2); c.closePath(); c.fill(); c.stroke();
-  c.fillStyle = "#f0aa58"; c.fillRect(-w / 2 + w * 0.18, -h / 2 + w * 0.35, w * 0.18, h * 0.6);
-  c.restore();
 }
 function word(value, x, y, size, color, turn = 0) {
   c.save(); c.translate(x, y); c.rotate(turn);
@@ -42,60 +41,127 @@ function word(value, x, y, size, color, turn = 0) {
   c.fillStyle = color; c.fillText(value, 0, 0);
   c.restore();
 }
-function road(top, halfTop, halfBottom, grass) {
-  const w = cv.width, h = cv.height, m = w / 2;
-  c.fillStyle = grass; c.fillRect(0, top, w, h - top);
-  c.fillStyle = "#e8cf8e"; c.beginPath(); c.moveTo(m - halfTop, top); c.lineTo(m + halfTop, top); c.lineTo(m + halfBottom, h); c.lineTo(m - halfBottom, h); c.closePath(); c.fill();
-  c.strokeStyle = "#fff4d2"; c.lineWidth = w * 0.012; c.beginPath(); c.moveTo(m - halfTop, top); c.lineTo(m - halfBottom, h); c.moveTo(m + halfTop, top); c.lineTo(m + halfBottom, h); c.stroke();
-}
 function puff(x, y, r) {
-  for (const [dx, dy, k] of [[0, 0, 1], [-1.1, 0.3, 0.7], [1.1, 0.35, 0.75], [0.3, -0.6, 0.65]]) {
-    c.fillStyle = "#fff3d6"; c.beginPath(); c.arc(x + dx * r, y + dy * r, r * k, 0, 7); c.fill();
+  for (const [dx, dy, k] of [[0, 0, 1], [-1.1, 0.3, 0.7], [1.1, 0.35, 0.75], [0.3, -0.6, 0.65]]) disc(x + dx * r, y + dy * r, r * k, r * k, "#fff3d6");
+}
+// a flying piece of the brick wall
+function chunk(x, y, w, h, turn) {
+  c.save(); c.translate(x, y); c.rotate(turn);
+  poly([[-w / 2, -h / 2], [w * 0.35, -h / 2], [w / 2, h * 0.1], [w * 0.3, h / 2], [-w / 2, h * 0.35]], "#d9603a", Math.max(5, w * 0.1));
+  c.fillStyle = "#f08a5c"; c.fillRect(-w * 0.33, -h * 0.3, w * 0.45, h * 0.18);
+  c.restore();
+}
+// brick wall over the rectangle with a jagged hole (cx, cy, rx, ry) looking out to what is behind
+function wall(x, y, w, h, cx, cy, rx, ry, bw = 112) {
+  const pts = [];
+  for (let i = 0; i < 22; i++) { const t = (i / 22) * Math.PI * 2, k = i % 2 ? 0.8 : 1.08 + (i % 6) * 0.03; pts.push([cx + Math.cos(t) * rx * k, cy + Math.sin(t) * ry * k]); }
+  const hole = () => { pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); };
+  c.save(); c.beginPath(); c.rect(x, y, w, h); if (rx) hole(); c.clip("evenodd");
+  c.fillStyle = "#c9502f"; c.fillRect(x, y, w, h);
+  c.strokeStyle = INK; c.lineWidth = bw * 0.045;
+  const bh = bw / 2;
+  for (let row = 0, by = y; by < y + h; row++, by += bh) for (let bx = x - (row % 2) * bw / 2; bx < x + w; bx += bw) {
+    c.fillStyle = "#dd6a42"; c.fillRect(bx + 5, by + 5, bw - 10, bh - 10); c.strokeRect(bx, by, bw, bh);
   }
+  c.restore();
+  if (rx) { c.beginPath(); hole(); c.strokeStyle = INK; c.lineWidth = bw * 0.1; c.lineJoin = "round"; c.stroke(); }
 }
+// the kid of the game seen from the front (the atlas has only his back), arms up
+function kid(x, y, s, turn = 0) {
+  c.save(); c.translate(x, y); c.rotate(turn); c.scale(s / 100, s / 100); c.lineCap = "round";
+  for (const d of [-1, 1]) {
+    c.strokeStyle = INK; c.lineWidth = 22; c.beginPath(); c.moveTo(d * 22, -30); c.lineTo(d * 52, -70); c.stroke();
+    c.strokeStyle = "#ff5a36"; c.lineWidth = 11; c.stroke();
+    disc(d * 55, -76, 11, 11, "#a5643c", 6);
+  }
+  poly([[-28, -42], [28, -42], [34, 10], [-34, 10]], "#ff5a36", 7);
+  disc(0, -68, 34, 32, "#a5643c", 7);
+  for (const d of [-1, 1]) { disc(d * 13, -70, 8, 10, "#fff", 4); disc(d * 13, -68, 4, 5, INK); }
+  c.beginPath(); c.moveTo(-14, -55); c.quadraticCurveTo(0, -30, 14, -55); c.closePath(); c.fillStyle = "#7c1f2c"; c.fill(); c.strokeStyle = INK; c.lineWidth = 5; c.stroke();
+  c.beginPath(); c.arc(0, -82, 35, Math.PI, 0); c.closePath(); c.fillStyle = "#2fb457"; c.fill(); c.lineWidth = 7; c.stroke();
+  disc(0, -82, 38, 8, "#27994a", 6); disc(0, -117, 6, 5, "#27994a", 5);
+  c.restore();
+}
+function gate(x, y, w, h, color, label) {
+  c.save(); c.globalAlpha = 0.93; c.fillStyle = color; c.fillRect(x - w / 2, y - h, w, h); c.restore();
+  c.strokeStyle = INK; c.lineWidth = w * 0.04; c.strokeRect(x - w / 2, y - h, w, h);
+  word(label, x, y - h * 0.55, w * 0.46, "#ffffff");
+}
+// sky, grass and the sandy road running away from the camera
+function road(top, halfTop, halfBottom) {
+  const w = cv.width, h = cv.height, m = w / 2;
+  c.fillStyle = "#7ed8fa"; c.fillRect(0, 0, w, h);
+  c.fillStyle = "#5fc62c"; c.fillRect(0, top, w, h - top);
+  poly([[m - halfTop, top], [m + halfTop, top], [m + halfBottom, h], [m - halfBottom, h]], "#e8cf8e");
+}
+const chunks = (list) => list.forEach((p) => chunk(...p));
 
-// A: the herd bursts through a wooden wall straight at you
 function iconA() {
-  rays(256, 230, 520, "#2fb4ee", "#56c8f6");
-  for (const [x, y, w, h, t] of [[52, 110, 46, 150, -0.6], [462, 96, 46, 160, 0.7], [150, 52, 34, 100, -1.2], [372, 44, 34, 110, 1.1], [36, 300, 40, 120, -1.6], [482, 292, 40, 130, 1.5]]) plank(x, y, w, h, t);
-  animal("Elephant", 148, 376, 340, -0.08);
-  animal("Rhino", 380, 384, 300, 0.08);
-  puff(70, 470, 44); puff(440, 470, 48);
-  animal("Hen", 256, 524, 370, -0.04);
+  rays(256, 270, 560, "#2fb4ee", "#7ed8fa");
+  wall(0, 0, 512, 512, 256, 300, 245, 245);
+  word("500", 256, 56, 104, "#ffffff", -0.04);
+  sprite(step, "Rhino", 398, 440, 275, 0.12);
+  kid(205, 226, 118, -0.1);
+  sprite(atlas, "Elephant", 196, 508, 355, -0.06);
+  puff(60, 494, 40); puff(262, 512, 38); puff(474, 494, 44);
+  sprite(step, "Hen", 384, 526, 250, 0.12);
+  chunks([[55, 170, 70, 58, -0.5], [462, 150, 80, 62, 0.7], [34, 345, 62, 54, -1.1], [484, 300, 54, 48, 1.3], [400, 70, 44, 40, 0.5], [108, 72, 40, 36, -0.9]]);
 }
-// B: a tiny brave hen in front of the giant boss
 function iconB() {
-  rays(256, 200, 520, "#ff8a2b", "#ffa23f");
-  boss(1, 300, 470, 500);
-  c.fillStyle = "#e8cf8e"; c.fillRect(0, 440, 512, 72);
-  puff(40, 462, 30);
-  animal("HenGold", 132, 522, 270, -0.1);
+  road(110, 106, 384);
+  gate(133, 270, 220, 200, "#2f8df0", "+4");
+  gate(379, 270, 220, 200, "#ff8a2b", "x2");
+  sprite(back, "Elephant", 150, 420, 215, -0.05);
+  sprite(backStep, "Rhino", 375, 415, 200, 0.05);
+  sprite(backStep, "Cow", 262, 390, 150);
+  sprite(back, "Hen", 70, 485, 150, -0.06);
+  sprite(backStep, "Goat", 450, 490, 160, 0.06);
+  sprite(back, "HenGold", 340, 500, 170);
+  sprite(atlas, "Kid", 205, 530, 250, -0.06);
 }
-function thumb() {
-  const w = 1920, h = 1080;
-  rays(1340, 430, 1900, "#33b7ef", "#54c6f5");
-  road(620, 190, 1150, "#5fc62c");
-  boss(1, 1470, 890, 720);
-  word("12M", 1500, 170, 150, "#ffffff");
-  for (const [x, y, pw, ph, t] of [[980, 520, 62, 210, -0.9], [1810, 520, 66, 230, 0.8], [1090, 230, 44, 140, -0.4], [1760, 260, 46, 150, 1.2], [900, 720, 50, 160, -1.5], [1860, 760, 52, 170, 1.4]]) plank(x, y, pw, ph, t);
-  puff(640, 800, 60); puff(1010, 900, 54);
-  animal("Elephant", 280, 980, 540, -0.06);
-  animal("Cow", 690, 860, 420, 0.05);
-  animal("Rhino", 1050, 990, 500, -0.05);
-  puff(120, 1010, 90); puff(1270, 1060, 70);
-  animal("Goat", 150, 1090, 400, -0.1);
-  animal("HenGold", 640, 1100, 470, 0.06);
-  animal("Hen", 1480, 1090, 300, -0.08);
-  animal("Hen", 1720, 1060, 250, 0.1);
-  word("ZOO", 530, 130, 170, "#ffd23a", -0.05);
-  word("STAMPEDE!", 560, 300, 165, "#ffffff", -0.05);
+function thumbA() {
+  rays(1150, 640, 1600, "#2fb4ee", "#7ed8fa");
+  wall(0, 0, 1920, 1080, 1150, 690, 670, 480, 200);
+  word("ZOO", 370, 115, 160, "#ffd23a", -0.05);
+  word("STAMPEDE!", 455, 280, 132, "#ffffff", -0.05);
+  word("500", 1420, 140, 240, "#ffffff", 0.04);
+  sprite(atlas, "Cow", 690, 820, 450, -0.08);
+  sprite(step, "Rhino", 1530, 900, 600, 0.1);
+  kid(1135, 505, 230, -0.1);
+  sprite(atlas, "Elephant", 1075, 1075, 760, -0.05);
+  puff(420, 1060, 90); puff(1450, 1080, 80); puff(1800, 1050, 70);
+  sprite(step, "Goat", 560, 1090, 430, -0.12);
+  sprite(step, "Hen", 1560, 1100, 480, 0.12);
+  sprite(atlas, "HenGold", 250, 1100, 380, -0.14);
+  sprite(atlas, "Hen", 1830, 930, 260, 0.16);
+  chunks([[130, 520, 150, 125, -0.6], [1830, 420, 170, 135, 0.8], [330, 750, 110, 95, -1.2], [1760, 680, 120, 100, 1.3], [880, 130, 90, 80, 0.4], [600, 520, 100, 85, -0.9], [1700, 170, 90, 80, -0.4]]);
+}
+function thumbB() {
+  road(390, 430, 1200);
+  // the wall with its number waits at the end of the road
+  wall(610, 210, 700, 200, 0, 0, 0, 0, 120);
+  c.strokeStyle = INK; c.lineWidth = 12; c.strokeRect(610, 210, 700, 200);
+  word("500", 960, 310, 130, "#ffffff");
+  gate(500, 690, 500, 390, "#2f8df0", "+4");
+  gate(1420, 690, 500, 390, "#ff8a2b", "x2");
+  sprite(back, "Elephant", 640, 950, 370, -0.05);
+  sprite(backStep, "Rhino", 1290, 940, 350, 0.05);
+  sprite(backStep, "Cow", 960, 810, 270);
+  sprite(back, "Goat", 340, 980, 320, -0.07);
+  sprite(back, "Hen", 520, 1085, 270, -0.06);
+  sprite(backStep, "Goat", 1580, 990, 320, 0.06);
+  sprite(back, "HenGold", 1280, 1095, 320);
+  sprite(backStep, "Hen", 1750, 1085, 240, 0.08);
+  sprite(atlas, "Kid", 920, 1115, 450, -0.06);
+  word("ZOO", 500, 110, 150, "#ffd23a", -0.03);
+  word("STAMPEDE!", 1180, 110, 150, "#ffffff", -0.01);
 }
 
-Promise.all([load("../assets/ui/atlas.png"), load("../assets/ui/boss_1.png")]).then(([a, b]) => {
-  atlas = a; boss1 = b;
+Promise.all(["atlas", "atlas_step", "atlas_back", "atlas_back_step"].map((n) => load(`../assets/ui/${n}.png`))).then((r) => {
+  [atlas, step, back, backStep] = r;
   const q = new URLSearchParams(location.search);
-  if (q.has("thumb")) { cv.width = 1920; cv.height = 1080; thumb(); return; }
+  if (q.has("thumb")) { cv.width = 1920; cv.height = 1080; (q.get("thumb") === "b" ? thumbB : thumbA)(); return; }
   cv.width = cv.height = 512;
-  if (q.get("icon") === "b") iconB(); else iconA();
+  (q.get("icon") === "b" ? iconB : iconA)();
 });
 </script>
