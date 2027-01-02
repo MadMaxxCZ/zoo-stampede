@@ -1,0 +1,205 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas id="a" width="1024" height="768"></canvas><script>
+// The pictures of the roads on their cards (assets/ui/roads.png), in the style of
+// tools/items.html. Cells of 256 px, four in a row, in the order of Balance.Tracks.
+const INK = "#1d2433";
+let c = document.getElementById("a").getContext("2d");
+c.lineJoin = "round"; c.lineCap = "round";
+const mix = (hex, k) => "#" + [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, "0"); }).join("");
+function paint(path, col, y0, y1, w = 6) {
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, mix(col, 0.3)); g.addColorStop(0.5, col); g.addColorStop(1, mix(col, -0.22));
+  c.beginPath(); path(); c.fillStyle = g; c.fill();
+  if (w) { c.strokeStyle = INK; c.lineWidth = w; c.stroke(); }
+}
+const poly = (pts, col, w) => { const ys = pts.map((p) => p[1]); paint(() => { pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }, col, Math.min(...ys), Math.max(...ys), w); };
+const rect = (x, y, w, h, r, col, lw) => paint(() => c.roundRect(x, y, w, h, r), col, y, y + h, lw);
+const oval = (x, y, rx, ry, col, w, rot = 0) => paint(() => c.ellipse(x, y, rx, ry, rot, 0, 7), col, y - ry, y + ry, w);
+const stroke = (col, w, fn, ink = 0) => { c.beginPath(); fn(); if (ink) { c.strokeStyle = INK; c.lineWidth = w + ink * 2; c.stroke(); } c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+const line = (x0, y0, x1, y1, col, w, ink = 4) => stroke(col, w, () => { c.moveTo(x0, y0); c.lineTo(x1, y1); }, ink);
+const curve = (x0, y0, cx, cy, x1, y1, col, w, ink = 4) => stroke(col, w, () => { c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); }, ink);
+const dot = (x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); };
+
+const RED = "#e5483c", YELLOW = "#ffc421", PINK = "#ff6fa3", PURPLE = "#a86be8", BLUE = "#3ca8f0", WHITE = "#ffffff",
+  CREAM = "#fff3da", WOOD = "#d98e46", DARK = "#a86a38", LEAF = "#55bd48", LEAF2 = "#3f9e3a", STONE = "#aab4c8", WATER = "#35b7f0", IRON = "#46526e";
+
+function flower(x, y, r, col) {
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; oval(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.8, r * 0.8, col, 3); }
+  oval(x, y, r * 0.75, r * 0.75, "#ffd21f", 3);
+}
+function bush(x, y, k) {
+  for (const [dx, dy, r, col] of [[-52, 8, 40, LEAF2], [52, 8, 40, LEAF2], [-24, -22, 42, LEAF], [28, -26, 40, LEAF], [0, 6, 52, "#47ad40"]]) oval(x + dx * k, y + dy * k, r * k, r * k * 0.92, col, 5);
+}
+function star(x, y, r, col) { poly(Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, k = i % 2 ? r * 0.45 : r; return [x + Math.cos(a) * k, y + Math.sin(a) * k]; }), col, 4); }
+function flag(x, y, col) { line(x, y + 30, x, y, IRON, 4, 3); poly([[x, y], [x + 28, y + 9], [x, y + 18]], col, 4); }
+// a small roof with a thick edge, apex at (x, y)
+function roof(x, y, w, h, col) {
+  poly([[x - w / 2, y + h], [x, y], [x + w / 2, y + h]], col, 6);
+  line(x - w / 2 + 16, y + h - 9, x, y + 13, mix(col, 0.35), 6, 0);
+}
+function eye(x, y, r) { dot(x, y, r, INK); dot(x - r * 0.3, y - r * 0.35, r * 0.35, WHITE); }
+function frog(x, y, k) {
+  oval(x, y - 20 * k, 30 * k, 22 * k, LEAF, 5);
+  for (const s of [-1, 1]) { oval(x + s * 16 * k, y - 40 * k, 12 * k, 12 * k, LEAF, 5); dot(x + s * 16 * k, y - 41 * k, 7 * k, WHITE); eye(x + s * 16 * k, y - 40 * k, 4.5 * k); }
+  curve(x - 12 * k, y - 20 * k, x, y - 10 * k, x + 12 * k, y - 20 * k, INK, 3, 0);
+  for (const s of [-1, 1]) oval(x + s * 24 * k, y - 4 * k, 13 * k, 7 * k, LEAF2, 4);
+}
+function duck(x, y, k, col) {
+  oval(x, y - 16 * k, 26 * k, 17 * k, col, 5); oval(x - 4 * k, y - 18 * k, 12 * k, 8 * k, mix(col, -0.12), 3);
+  oval(x + 16 * k, y - 38 * k, 15 * k, 15 * k, col, 5); poly([[x + 28 * k, y - 40 * k], [x + 44 * k, y - 35 * k], [x + 28 * k, y - 30 * k]], "#ff9a28", 4); eye(x + 19 * k, y - 42 * k, 3.5 * k);
+}
+function lamp(x, y0) {
+  rect(x - 18, 233, 36, 12, 6, IRON, 5); rect(x - 7, y0 + 40, 14, 196 - y0, 4, IRON, 5);
+  const g = c.createRadialGradient(x, y0 + 20, 4, x, y0 + 20, 50); g.addColorStop(0, "rgba(255,230,90,.85)"); g.addColorStop(1, "rgba(255,230,90,0)"); c.fillStyle = g; c.fillRect(x - 50, y0 - 30, 100, 100);
+  rect(x - 17, y0 + 4, 34, 36, 9, "#ffe14d", 5); line(x, y0 + 10, x, y0 + 34, "#f0a020", 4, 0);
+  poly([[x - 27, y0 + 7], [x, y0 - 14], [x + 27, y0 + 7]], IRON, 5); dot(x, y0 - 16, 5, INK);
+}
+function apple(x, y) { oval(x, y, 11, 11, "#ff4b3e", 4); dot(x - 4, y - 4, 3, "#ffc0b8"); }
+
+
+const ORANGE = "#ff8a2a", SAND = "#f2c766", SNOW = "#f4faff", ICE = "#bfe4ff", CHOC = "#a0603c";
+const ground = (col) => oval(128, 228, 116, 20, col, 6);
+const win = (x, y, w, h, col = "#8fdcff") => { rect(x, y, w, h, 7, col, 5); line(x + 6, y + h - 10, x + w - 10, y + 7, WHITE, 5, 0); };
+const dome = (x, y, rx, ry, col, w = 6) => paint(() => { c.ellipse(x, y, rx, ry, 0, Math.PI, 0); c.closePath(); }, col, y - ry, y, w);
+function palm(x, y, h, lean) {
+  curve(x, y, x + lean * 0.2, y - h * 0.6, x + lean, y - h, DARK, 13, 5);
+  const tx = x + lean, ty = y - h;
+  for (const [dx, dy] of [[-52, 12], [52, 12], [-38, -26], [38, -26], [0, -40]]) oval(tx + dx * 0.55, ty + dy * 0.55, 34, 12, LEAF, 5, Math.atan2(dy, dx));
+  for (const s of [-9, 9]) oval(tx + s, ty + 10, 10, 10, CHOC, 4);
+}
+
+const ROADS = [
+  function Zoo() {
+    ground(LEAF);
+    // the giraffe looking over the gate
+    rect(108, 38, 40, 110, 16, YELLOW, 6); for (const [x, y, r] of [[120, 78, 10], [136, 104, 9], [118, 122, 8]]) oval(x, y, r, r * 0.8, "#d9822b", 0);
+    for (const s of [-16, 16]) { line(128 + s, 34, 128 + s, 14, DARK, 7); dot(128 + s, 13, 8, CHOC); }
+    for (const s of [-40, 40]) oval(128 + s, 40, 17, 10, YELLOW, 5, s / 100);
+    oval(128, 48, 36, 30, YELLOW, 6); oval(128, 62, 27, 17, CREAM, 5);
+    for (const s of [-14, 14]) eye(128 + s, 40, 6); for (const s of [-9, 9]) dot(128 + s, 60, 3.5, INK);
+    for (const x of [28, 190]) { rect(x, 112, 38, 118, 10, "#c87a38", 6); oval(x + 19, 110, 24, 22, YELLOW, 6); }
+    for (let x = 78; x < 190; x += 25) line(x, 150, x, 226, IRON, 8, 4);
+    line(68, 176, 188, 176, IRON, 8, 4);
+    rect(52, 116, 152, 50, 18, RED, 7);
+    c.font = "bold 40px 'Fredoka One','Arial Rounded MT Bold','Segoe UI Black',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.strokeStyle = INK; c.lineWidth = 9; c.strokeText("ZOO", 128, 142); c.fillStyle = WHITE; c.fillText("ZOO", 128, 142);
+    bush(38, 224, 0.4); bush(218, 224, 0.4);
+  },
+  function Town() {
+    ground(STONE);
+    rect(30, 96, 92, 130, 10, "#4a90e0", 6); roof(76, 46, 112, 54, IRON);
+    for (const y of [114, 156]) for (const x of [46, 80]) win(x, y, 26, 30, "#ffe98a");
+    rect(112, 124, 116, 102, 10, CREAM, 6); roof(170, 70, 142, 58, RED);
+    win(130, 146, 34, 34); rect(178, 150, 34, 76, 8, WOOD, 5); dot(205, 190, 4, INK);
+    rect(20, 206, 8, 22, 3, DARK, 4); line(232, 228, 232, 132, IRON, 8); oval(232, 122, 15, 15, "#ffe14d", 5);
+    flower(134, 216, 8, PINK); flower(160, 220, 8, YELLOW);
+  },
+  function Harbor() {
+    ground(WATER);
+    poly([[50, 214], [66, 74], [110, 74], [126, 214]], WHITE, 6);
+    poly([[60, 132], [116, 132], [119, 162], [57, 162]], RED, 5); poly([[64, 94], [112, 94], [113, 112], [63, 112]], RED, 5);
+    rect(54, 60, 68, 16, 6, IRON, 5); rect(68, 32, 40, 30, 6, "#ffe14d", 5); dome(88, 33, 30, 24, RED);
+    rect(76, 188, 24, 28, 8, DARK, 5); rect(38, 208, 100, 18, 9, STONE, 6);
+    line(182, 180, 182, 62, DARK, 8); poly([[186, 68], [232, 156], [186, 156]], WHITE, 6); poly([[176, 86], [140, 156], [176, 156]], YELLOW, 6);
+    flag(182, 40, RED);
+    poly([[130, 172], [240, 172], [218, 214], [150, 214]], RED, 6); line(144, 188, 227, 188, WHITE, 7, 0);
+    for (const x of [30, 90, 150, 210]) curve(x - 20, 230, x, 216, x + 20, 230, WHITE, 5, 0);
+  },
+  function Beach() {
+    ground(SAND);
+    palm(58, 222, 150, -6);
+    // the bar under a straw roof
+    for (const x of [116, 214]) rect(x, 118, 14, 110, 4, DARK, 5);
+    rect(108, 166, 130, 60, 12, WOOD, 6); for (let x = 134; x < 230; x += 26) line(x, 172, x, 220, DARK, 5, 0);
+    poly([[92, 128], [172, 62], [252, 128]], "#ffc94a", 6); for (const x of [118, 148, 196, 226]) line(172, 74, x, 124, "#d99a1e", 5, 0);
+    rect(104, 158, 138, 14, 7, RED, 5);
+    poly([[158, 134], [188, 134], [180, 158], [166, 158]], PINK, 5); line(178, 134, 190, 112, WHITE, 5, 3);
+    oval(44, 226, 24, 22, RED, 6); poly([[44, 204], [30, 236], [58, 236]], WHITE, 4);
+  },
+  function Jungle() {
+    ground(LEAF2);
+    for (const [x, y, r] of [[42, 108, 42], [214, 104, 44], [62, 62, 30], [196, 58, 30]]) oval(x, y, r, r * 0.85, LEAF, 6);
+    for (const [w, y] of [[190, 186], [146, 144], [104, 102]]) rect(128 - w / 2, y, w, 44, 9, "#a9b48c", 6);
+    rect(94, 64, 68, 42, 8, "#a9b48c", 6); roof(128, 30, 92, 36, "#7f8a68");
+    paint(() => { c.moveTo(104, 228); c.lineTo(104, 184); c.arc(128, 184, 24, Math.PI, 0); c.lineTo(152, 228); c.closePath(); }, "#3a3328", 160, 228, 6);
+    for (const [x, y] of [[112, 78], [144, 78]]) oval(x, y, 9, 9, "#ffd21f", 4);
+    curve(20, 40, 60, 140, 84, 60, LEAF2, 7, 3); curve(172, 56, 200, 150, 238, 40, LEAF2, 7, 3);
+    for (const [x, y] of [[52, 92], [206, 98], [76, 148], [184, 190]]) oval(x, y, 13, 8, LEAF, 4, -0.6);
+    flower(42, 210, 12, RED); flower(218, 212, 11, PINK);
+  },
+  function Dino() {
+    ground("#7fae52");
+    poly([[70, 222], [142, 76], [200, 76], [248, 222]], "#a5705a", 6);
+    poly([[142, 76], [200, 76], [212, 106], [194, 98], [184, 132], [170, 100], [154, 122], [132, 98]], ORANGE, 5);
+    for (const [x, y, r] of [[170, 46, 22], [196, 32, 18], [150, 30, 14]]) oval(x, y, r, r * 0.85, "#d5d9e4", 5);
+    // a long neck in front
+    curve(70, 180, 34, 130, 56, 86, LEAF, 26, 6); oval(66, 76, 30, 21, LEAF, 6); eye(72, 70, 6); curve(72, 86, 82, 90, 92, 82, INK, 4, 0);
+    for (const x of [50, 112]) rect(x, 190, 26, 40, 9, LEAF2, 6);
+    curve(128, 188, 178, 196, 186, 222, LEAF, 18, 6);
+    oval(92, 184, 52, 32, LEAF, 6); for (const [x, y] of [[74, 172], [100, 180], [116, 168]]) oval(x, y, 8, 7, LEAF2, 0);
+  },
+  function Egypt() {
+    ground(SAND);
+    dot(208, 48, 30, "#ffe14d"); oval(208, 48, 27, 27, "#ffd21f", 5);
+    poly([[100, 224], [174, 82], [248, 224]], "#e8b44c", 6); poly([[174, 82], [248, 224], [188, 224]], "#c98f34", 5);
+    poly([[10, 226], [96, 60], [182, 226]], "#ffd060", 6); poly([[96, 60], [182, 226], [112, 226]], "#dca23c", 5);
+    poly([[78, 95], [96, 60], [114, 95], [104, 91], [96, 100], [88, 91]], "#fff1a8", 5);
+    for (const [x, y, w] of [[50, 150, 62], [36, 178, 82], [24, 204, 100]]) line(x, y, x + w, y, "#d9982f", 4, 0);
+    rect(70, 190, 30, 36, 13, "#6b3f24", 5);
+    palm(222, 226, 78, 6);
+  },
+  function Ocean() {
+    ground(SAND);
+    // a castle under the sea
+    for (const x of [38, 170]) { rect(x, 104, 50, 122, 10, "#ff8fa8", 6); poly([[x - 8, 108], [x + 25, 50], [x + 58, 108]], PURPLE, 6); win(x + 13, 124, 24, 32); }
+    rect(80, 138, 98, 88, 10, "#ffb3c4", 6); poly([[74, 142], [129, 92], [184, 142]], BLUE, 6);
+    paint(() => { c.moveTo(108, 226); c.lineTo(108, 190); c.arc(129, 190, 21, Math.PI, 0); c.lineTo(150, 226); c.closePath(); }, "#37506b", 170, 226, 6);
+    for (const [x, col] of [[22, RED], [236, ORANGE]]) { curve(x, 228, x - 16, 196, x - 2, 168, col, 10, 5); curve(x - 6, 204, x + 14, 196, x + 10, 180, col, 8, 4); }
+    for (const [x, y, r] of [[30, 52, 14], [56, 26, 9], [214, 40, 12], [236, 70, 8]]) { oval(x, y, r, r, "#cdf2ff", 4); dot(x - r * 0.35, y - r * 0.35, r * 0.25, WHITE); }
+    oval(129, 48, 24, 16, YELLOW, 5); poly([[150, 48], [172, 32], [172, 64]], ORANGE, 5); eye(118, 44, 5);
+  },
+  function Winter() {
+    ground(SNOW);
+    poly([[150, 214], [198, 40], [246, 214]], "#3f9e6a", 6); for (const [y, w] of [[92, 40], [140, 64]]) curve(198 - w / 2, y + 8, 198, y - 10, 198 + w / 2, y + 8, WHITE, 9, 0);
+    dome(92, 226, 86, 110, ICE);
+    for (const [y, w] of [[156, 62], [188, 78]]) line(92 - w, y, 92 + w, y, "#7fb8e8", 5, 0);
+    for (const [x, y] of [[70, 124], [114, 124], [46, 160], [138, 160], [92, 162]]) line(x, y, x, y + 26, "#7fb8e8", 5, 0);
+    paint(() => { c.moveTo(62, 228); c.lineTo(62, 200); c.arc(92, 200, 30, Math.PI, 0); c.lineTo(122, 228); c.closePath(); }, "#2f5f8f", 170, 228, 6);
+    oval(190, 206, 32, 28, WHITE, 6); oval(190, 164, 23, 21, WHITE, 6); for (const s of [-8, 8]) eye(190 + s, 160, 4); poly([[190, 166], [214, 172], [190, 175]], ORANGE, 4);
+    rect(172, 134, 36, 14, 4, RED, 5); rect(178, 112, 24, 26, 5, RED, 5);
+    for (const [x, y] of [[34, 50], [96, 32], [140, 70], [58, 92]]) { oval(x, y, 8, 8, WHITE, 3); }
+  },
+  function Candy() {
+    ground("#ff9ac8");
+    for (const [x, col] of [[34, PINK], [222, PURPLE]]) { line(x, 226, x, 112, WHITE, 9, 5); oval(x, 94, 30, 30, col, 6); curve(x - 16, 94, x, 70, x + 14, 92, WHITE, 7, 0); curve(x + 14, 92, x + 6, 108, x - 4, 96, WHITE, 7, 0); }
+    rect(62, 122, 132, 106, 12, "#d08a4a", 6); poly([[48, 132], [128, 52], [208, 132]], CHOC, 6);
+    for (let i = 0; i < 6; i++) oval(62 + i * 26.4, 132, 14, 12, WHITE, 4);
+    rect(108, 166, 40, 60, 18, RED, 5); line(128, 172, 128, 222, WHITE, 6, 0); dot(140, 198, 5, INK);
+    for (const x of [74, 156]) win(x, 156, 26, 28, "#ffe98a");
+    for (const [x, y, col] of [[128, 100, RED], [100, 112, LEAF], [156, 112, BLUE]]) oval(x, y, 10, 10, col, 4);
+    oval(128, 46, 16, 15, "#ff4b3e", 5); curve(128, 32, 134, 18, 146, 20, LEAF2, 5, 3);
+  },
+  function Moon() {
+    ground("#b9c0d6");
+    for (const [x, y, r] of [[58, 228, 18], [190, 232, 22], [120, 240, 12]]) oval(x, y, r, r * 0.4, "#98a0bb", 4);
+    // the rocket
+    for (const s of [-1, 1]) poly([[128 + s * 30, 128], [128 + s * 66, 196], [128 + s * 26, 180]], RED, 6);
+    poly([[112, 186], [128, 232], [144, 186]], ORANGE, 5); poly([[120, 186], [128, 212], [136, 186]], "#ffe14d", 0);
+    paint(() => { c.moveTo(128, 20); c.bezierCurveTo(176, 62, 172, 140, 154, 188); c.lineTo(102, 188); c.bezierCurveTo(84, 140, 80, 62, 128, 20); c.closePath(); }, WHITE, 20, 188, 7);
+    paint(() => { c.moveTo(128, 20); c.bezierCurveTo(143, 33, 153, 46, 159, 62); c.lineTo(97, 62); c.bezierCurveTo(103, 46, 113, 33, 128, 20); c.closePath(); }, RED, 20, 62, 6);
+    oval(128, 104, 25, 25, STONE, 6); oval(128, 104, 15, 15, "#5fd0ff", 4); dot(122, 98, 5, WHITE);
+    oval(212, 56, 26, 26, BLUE, 5); oval(204, 48, 11, 8, LEAF, 0); oval(220, 66, 9, 7, LEAF, 0);
+    for (const [x, y, r] of [[40, 48, 14], [56, 118, 9], [214, 132, 11]]) star(x, y, r, YELLOW);
+  },
+];
+ROADS.forEach((draw, i) => {
+  const off = document.createElement("canvas"); off.width = off.height = 512;
+  const main = c; c = off.getContext("2d"); c.lineJoin = "round"; c.lineCap = "round"; c.translate(128, 128);
+  draw(); c = main;
+  // fit the drawing into its cell, feet near the bottom
+  const d = off.getContext("2d").getImageData(0, 0, 512, 512).data;
+  let x0 = 512, y0 = 512, x1 = 0, y1 = 0;
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) if (d[(y * 512 + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(1, 240 / w, 240 / h);
+  c.drawImage(off, x0, y0, w, h, (i % 4) * 256 + 128 - w * k / 2, Math.floor(i / 4) * 256 + 248 - h * k, w * k, h * k);
+});
+</script>

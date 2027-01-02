@@ -14,7 +14,7 @@ local Signs = require(script.Parent.Signs)
 local Lobby = {}
 
 -- smaller than on a run, or a herd of elephants covers the whole screen from the walking camera
-local SIZE = { Hen = 2.3, Goat = 2.9, Cow = 3.9, Rhino = 4.8, Elephant = 5.6,
+local SIZE = { Hen = 2.3, Goat = 2.9, Cow = 3.9, Lion = 4.2, Tiger = 4.4, Rhino = 4.8, Elephant = 5.6,
 	Monkey = 3.2, BabyRex = 4.2, Camel = 4.4, Octopus = 4, Penguin = 3.6, Puppy = 3.2, Alien = 3.2 }
 local OWN, OTHERS, GARDEN = 6, 3, 10 -- animals shown behind me, behind others, in a garden
 
@@ -34,6 +34,27 @@ local function shown(herdLevel, most)
 		end
 	end
 	return list
+end
+
+-- Who of the herd runs in through the gate after a win: those who will live in the garden,
+-- as many as are drawn there. `golden` = the golden animal of this run when it made it;
+-- the ones brought home earlier stay standing in the garden. Returns counts by kind.
+function Lobby.arrivals(golden)
+	local taken, new = 0, golden ~= nil
+	for kind in string.gmatch(player:GetAttribute("Saved") or "", "(%a+):%d+") do
+		taken += 1
+		if kind == golden then
+			new = false
+		end
+	end
+	if new then
+		taken += 1 -- the server has not written it down yet
+	end
+	local counts = {}
+	for _, what in shown(player:GetAttribute("Herd") or 0, GARDEN - taken) do
+		counts[what.kind] = (counts[what.kind] or 0) + 1
+	end
+	return counts
 end
 
 -- the stars a golden animal was brought home with
@@ -69,7 +90,7 @@ local function animal(what, at)
 		stars(part, what.stars)
 	end
 	local picture = part.Art.Picture
-	return { kind = what.kind, part = part, picture = picture, cellX = picture.ImageRectOffset.X, height = height, pos = at, goal = at,
+	return { kind = what.kind, golden = what.golden, part = part, picture = picture,cellX = picture.ImageRectOffset.X, height = height, pos = at, goal = at,
 		wait = math.random() * 3, phase = math.random() * 6, mirrored = false }
 end
 
@@ -147,8 +168,9 @@ local function move(a)
 	table.insert(frames, CFrame.new(a.pos.X, a.height, a.pos.Z))
 end
 
--- `walking` = I am in the lobby; on a run the herds following players are hidden
-function Lobby.update(dt, walking)
+-- `walking` = I am in the lobby; on a run the herds following players are hidden.
+-- `coming` = { golden = kind or nil } while my herd runs home: those are not in my garden yet
+function Lobby.update(dt, walking, coming)
 	Paper.show(not walking)
 	local now = os.clock()
 	local mine = root(player)
@@ -186,7 +208,7 @@ function Lobby.update(dt, walking)
 					a.pos = a.goal -- the player was moved at once, e.g. back from a run
 				end
 				draw(a, step(a, dt, Layout.LobbySpeed * 1.2, 1.5), now)
-				a.picture.ImageTransparency = if mine and covers(a.pos, mine.Position) then 0.65 else 0
+				a.picture.ImageTransparency = if mine and covers(a.pos, mine.Position) then 0.35 else 0
 				move(a)
 			end
 		end
@@ -226,6 +248,12 @@ function Lobby.update(dt, walking)
 				if a.wait <= 0 then
 					a.wait = 3 + math.random() * 5
 					a.goal = spot()
+				end
+				local away = who == player and coming ~= nil and (not a.golden or a.kind == coming.golden)
+				a.part.Art.Enabled = not away
+				local board = a.part:FindFirstChild("Stars")
+				if board then
+					board.Enabled = not away
 				end
 				draw(a, step(a, dt, 6, 0.5), now)
 				move(a)

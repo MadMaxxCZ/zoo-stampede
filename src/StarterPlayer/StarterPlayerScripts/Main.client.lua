@@ -21,6 +21,8 @@ local Sfx = require(Controllers:WaitForChild("Sfx"))
 local Hud = require(Controllers:WaitForChild("Hud"))
 local Lobby = require(Controllers:WaitForChild("Lobby"))
 local GardenShop = require(Controllers:WaitForChild("GardenShop"))
+local Shop = require(Controllers:WaitForChild("Shop"))
+local AnimalBook = require(Controllers:WaitForChild("AnimalBook"))
 local Paper = require(Controllers:WaitForChild("Paper"))
 local AdminPanel = require(Controllers:WaitForChild("AdminPanel"))
 
@@ -83,7 +85,7 @@ local function specialAt(track)
 end
 
 local function powerOf(attempt)
-	local special = if attempt.sim.Special then Balance.Power[attempt.track.Special] * attempt.sim.Strength else 0
+	local special = if attempt.sim.Special then Rules.unit(attempt.track.Special, attempt.sim.Strength) else 0
 	return Rules.power(attempt.sim.Herd, attempt.sim.Strength) + special
 end
 
@@ -139,7 +141,7 @@ local function refresh()
 	Hud.roads(player:GetAttribute("Level") or 1, player:GetAttribute("Pick") or 0)
 	if run then
 		local stuck = stuckNow()
-		Hud.shop(levels(), stuck, firstWall(run.track))
+		Hud.shop(levels(), cash, stuck, firstWall(run.track))
 		Lobby.signs(levels(), cash, stuck)
 	end
 end
@@ -174,6 +176,8 @@ local function start()
 	end
 	state = "starting"
 	Sfx.play("Click")
+	Shop.close()
+	AnimalBook.close()
 	Hud.hideMenu()
 	GuiService.TouchControlsEnabled = false
 	place(Layout.StartZ) -- RUN may be pressed from a garden
@@ -188,6 +192,8 @@ local function start()
 	run.track = Rules.trackFor(answer.Level)
 	run.replay = answer.Level ~= player:GetAttribute("Level")
 	run.sim = Rules.begin(answer.Upgrades, answer.Stuck)
+	run.money, run.treasures = answer.Upgrades.Money, 0 -- for the sum over the road
+	run.boost = answer.Boost
 	Course.build(run.track, lane)
 	drawHerd()
 	herdX = 0
@@ -228,6 +234,12 @@ local function buyGarden(id)
 	end
 end
 
+local function buyBoost(key)
+	if state == "ready" then
+		Remotes.BuyBoost:InvokeServer(key)
+	end
+end
+
 local function over()
 	Herd.grow(1)
 	state = "over"
@@ -249,25 +261,27 @@ local function broken(index, event)
 	Sfx.play("Break")
 	Sfx.play("Boards")
 	if event.Wall then
-		Hud.pop(Vector3.new(laneX, 14, Layout.frontZ(event.At)), "+$" .. Rules.format(Rules.wallPay(run.track, index)),
+		Hud.pop(Vector3.new(laneX, 14, Layout.frontZ(event.At)), "+$" .. Rules.format(Rules.wallPay(run.track, index)
+				* Rules.effect("Money", run.money) * run.boost),
 			Color3.fromRGB(255, 201, 40))
 	end
 	if event.Inside then
 		local kind = if event.Special then run.track.Special else event.Inside.Animal
-		Sfx.play(if kind == "Elephant" or kind == "Rhino" then "Elephant" else "Goat")
+		Sfx.play(if kind == "Elephant" or kind == "Rhino" then "Elephant"
+			elseif kind == "Lion" or kind == "Tiger" then "Roar" else "Goat")
 	end
 	if event.Treasure then
+		run.treasures += 1
 		Sfx.play("Coins")
 		Hud.pop(spotOf(event, Layout.frontZ(event.At)),
-			"+$" .. Rules.format(Rules.pay(run.track, 0, levels().Money, false, 0, 1)
-				- Rules.pay(run.track, 0, levels().Money, false)), Color3.fromRGB(255, 201, 40))
+			"+$" .. Rules.format(run.boost * Rules.pay(run.track, 0, levels().Money, false, 1)
+				- run.boost * Rules.pay(run.track, 0, levels().Money, false)), Color3.fromRGB(255, 201, 40))
 	elseif event.Special then
 		run.sim.Special = true
 		Hud.pop(spotOf(event, Layout.frontZ(event.At)), "GOLDEN!", Color3.fromRGB(255, 201, 40))
 	elseif event.Inside then
-		local before = powerOf(run)
 		Rules.join(run.sim.Herd, event.Inside)
-		Hud.pop(spotOf(event, Layout.frontZ(event.At)), "+" .. Rules.format(Rules.shownGain(before, Rules.joinPower(event.Inside, run.sim.Strength))),
+		Hud.pop(spotOf(event, Layout.frontZ(event.At)), "+" .. Rules.format(Rules.joinPower(event.Inside, run.sim.Strength)),
 			Color3.fromRGB(156, 240, 79))
 	end
 	run.ram = nil
@@ -333,7 +347,6 @@ local function running(dt)
 	if event.Gate then
 		local side = if herdX < 1 then 1 else 2 -- who does not steer takes the left one
 		run.choices[index] = side
-		local before = powerOf(run)
 		Rules.join(run.sim.Herd, event.Gate[side])
 		Sfx.play(if event.Gate[side].Times then "Times" else "Gate")
 		Fx.sparks(Vector3.new(laneX + herdX, 4, Layout.frontZ(event.At) - 1), 14)
@@ -341,7 +354,7 @@ local function running(dt)
 		drawHerd()
 		local what = event.Gate[side]
 		Hud.pop(Vector3.new(laneX + herdX, 12, Layout.frontZ(run.percent)),
-			if what.Evolve then "EVOLVE!" elseif what.Times then "x" .. what.Times else "+" .. Rules.format(Rules.shownGain(before, Rules.joinPower(what, run.sim.Strength))),
+			if what.Evolve then "EVOLVE!" elseif what.Times then "x" .. what.Times else "+" .. Rules.format(Rules.joinPower(what, run.sim.Strength)),
 			Color3.fromRGB(156, 240, 79))
 	elseif event.Hazard then
 		-- safe is only who is clearly on the other half
@@ -414,7 +427,7 @@ function showResult()
 	local info = { pay = "+$" .. Rules.format(result.Pay), rows = result.Rows, win = result.Win, replay = result.Replay,
 		road = result.Road }
 	if result.Gems > 0 then
-		info.pay ..= `   +{result.Gems} 💎`
+		info.pay ..= `   +{result.Gems} GEMS`
 	end
 	if result.Win then
 		local pet = Balance.Pets[run.track.Special]
@@ -443,7 +456,9 @@ local function cross()
 	state = "cross"
 	timer = 0
 	local home = garden()
-	-- the herd comes in through the gate
+	-- the herd comes in through the gate: not all who ran, only those who will live there
+	Herd.sync(Lobby.arrivals(if run.sim.Special then run.track.Special else nil),
+		if run.sim.Special then run.track.Special else nil)
 	Herd.gather(home * Vector3.new(0, 0, -Layout.PlotDeep), 10)
 	Herd.walkTo(home.Position, Layout.PlotDeep * 0.6)
 end
@@ -460,6 +475,9 @@ local function follow()
 	if state == "ready" then
 		-- free walking; over the start line on the road = off he goes
 		humanoid.WalkSpeed = Layout.LobbySpeed
+		if humanoid.MoveDirection.Magnitude > 0.1 then
+			Hud.closeOffer(true) -- he walks: the signs are there for him
+		end
 		local z = root.Position.Z
 		if lastZ and lastZ > Layout.StartZ and z <= Layout.StartZ
 			and math.abs(root.Position.X - laneX) <= Layout.LaneWidth / 2 then
@@ -484,6 +502,15 @@ end
 -- the lower part of the screen and the horizon in the upper third
 local function camera(dt)
 	local view = workspace.CurrentCamera
+	-- the run starts with the camera behind the START arch: it would fill the screen
+	local arch = workspace.Map:FindFirstChild("StartArch")
+	if arch then
+		for _, face in arch:GetChildren() do
+			if face:IsA("SurfaceGui") then
+				face.Enabled = state == "ready" or state == "cross"
+			end
+		end
+	end
 	if state == "ready" then
 		-- the usual Roblox camera in the lobby
 		if view.CameraType ~= Enum.CameraType.Custom then
@@ -592,9 +619,17 @@ local function step(dt)
 		Fx.dust(front + Vector3.new(math.random(-3, 3), 0.8, 9), false)
 	end
 	Fx.update(dt)
-	Lobby.update(dt, state == "ready")
+	local home = run.win and (state == "cross" or state == "result")
+	Lobby.update(dt, state == "ready",
+		if home then { golden = if run.sim.Special then run.track.Special else nil } else nil)
 	GardenShop.update(state == "ready")
 	AdminPanel.update(state == "ready")
+	if state == "run" or state == "over" or state == "cross" then
+		-- as the server will count it; what is hit of a wall counts as way gone
+		local ram = run.ram
+		local gone = run.lostAt or (if ram and ram.event.Wall then Rules.percentAt(ram.event, ram.left, ram.hard) else percent)
+		Hud.earned(Rules.pay(run.track, gone, run.money, false, run.treasures) * (run.boost or 1))
+	end
 	Hud.power(if state == "run" then Herd.kid else nil, powerOf(run), herdX > 4)
 	Hud.progress(run.lostAt or percent, if run.replay then 0 else player:GetAttribute("Best") or 0, specialAt(run.track))
 end
@@ -604,15 +639,33 @@ player.CameraMinZoomDistance = 22 -- the herd needs room on the screen
 Lobby.init(buy)
 GardenShop.init(buyGarden)
 Paper.init()
-Hud.init(start, buy, pickRoad)
+Hud.init(start, buy, pickRoad, function()
+	AnimalBook.close()
+	if Shop.isOpen() then
+		Shop.close()
+	else
+		Shop.open()
+	end
+end, function()
+	Shop.close()
+	if AnimalBook.isOpen() then
+		AnimalBook.close()
+	else
+		AnimalBook.open()
+	end
+end)
+Shop.init(buyGarden, buyBoost)
+AnimalBook.init()
 toReady()
 task.spawn(AdminPanel.init)
-for _, name in { "Money", "Herd", "Horns", "MoneyLevel", "Level", "Pick", "Gems" } do
+for _, name in { "Money", "Herd", "Horns", "MoneyLevel", "Level", "Pick", "Gems", "Garden" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		if state == "ready" then
 			prepare()
 		end
 		refresh()
+		Shop.update()
+		AnimalBook.update()
 		local now = levels()
 		if now.Herd > bought.Herd or now.Horns > bought.Horns or now.Money > bought.Money then
 			Sfx.play("Buy")
@@ -620,6 +673,14 @@ for _, name in { "Money", "Herd", "Horns", "MoneyLevel", "Level", "Pick", "Gems"
 		bought = now
 	end)
 end
+-- the time of the boost ticks every second: only its own corner and the shop follow it
+local function boostChanged()
+	Hud.boost(player:GetAttribute("Boost") or 0)
+	Shop.update()
+end
+player:GetAttributeChangedSignal("Boost"):Connect(boostChanged)
+player:GetAttributeChangedSignal("Pass_" .. Balance.DoubleGems.Key):Connect(Shop.update)
+boostChanged()
 workspace:GetAttributeChangedSignal("HerdTest"):Connect(function()
 	if run then
 		drawHerd()

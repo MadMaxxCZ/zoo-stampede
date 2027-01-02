@@ -65,7 +65,7 @@ end
 -- The herd at the start: exactly the power of the level, never weaker after a purchase
 for level = 0, 40 do
 	local herd = Rules.startHerd(level)
-	ok(Rules.power(herd, 1) == math.round(Balance.StartPower * Rules.effect("Herd", level)), "power of herd level " .. level)
+	ok(Rules.power(herd, 1) == Balance.Power.Hen * math.round(Balance.StartPower * Rules.effect("Herd", level)), "power of herd level " .. level)
 	ok(level == 0 or Rules.power(herd, 1) >= Rules.power(Rules.startHerd(level - 1), 1), "herd grows at level " .. level)
 	ok(level > 26 or Rules.count(herd) <= Balance.ShownAnimals, "the herd at the start can be drawn whole at level " .. level)
 end
@@ -77,65 +77,66 @@ for kind in Balance.Upgrades do
 end
 
 -- Gates and cages
-local herd = { Hen = 3, Goat = 1, Cow = 0, Rhino = 0, Elephant = 0 }
+local herd = { Hen = 3, Goat = 1, Cow = 0, Lion = 0, Tiger = 0, Rhino = 0, Elephant = 0 }
 Rules.join(herd, { Times = 2 })
-ok(herd.Hen == 6 and herd.Goat == 2 and Rules.power(herd, 1) == 12, "x2 doubles everybody")
+ok(herd.Hen == 6 and herd.Goat == 2 and Rules.power(herd, 1) == 120, "x2 doubles everybody")
 Rules.join(herd, { Animal = "Cow", Count = 1 })
 ok(herd.Cow == 1 and Rules.count(herd) == 9, "+1 cow")
 
 -- A mummy or a T-Rex: a fifth of the herd sits down
-local many = { Hen = 10, Goat = 5, Cow = 1, Rhino = 0, Elephant = 0 }
+local many = { Hen = 10, Goat = 5, Cow = 1, Lion = 0, Tiger = 0, Rhino = 0, Elephant = 0 }
 local lost = Rules.catch(many)
 ok(many.Hen == 8 and many.Goat == 4 and many.Cow == 1 and lost.Hen == 2 and lost.Goat == 1, "a fifth of every kind sits down")
-local few = { Hen = 3, Goat = 0, Cow = 0, Rhino = 0, Elephant = 0 }
+local few = { Hen = 3, Goat = 0, Cow = 0, Lion = 0, Tiger = 0, Rhino = 0, Elephant = 0 }
 ok(Rules.catch(few).Hen == 1 and few.Hen == 2, "a small herd loses one")
-local alone = { Hen = 1, Goat = 0, Cow = 0, Rhino = 0, Elephant = 0 }
+local alone = { Hen = 1, Goat = 0, Cow = 0, Lion = 0, Tiger = 0, Rhino = 0, Elephant = 0 }
 ok(next(Rules.catch(alone)) == nil and alone.Hen == 1, "the last one is never taken")
-local danger = { Id = "Test", Special = "Goat", WallScale = 1, Events = { { At = 10, Hazard = "Mummy", Side = 1 }, { At = 100, Wall = 3 } } }
+local danger = { Id = "Test", Special = "Goat", WallScale = 1, Events = { { At = 10, Hazard = "Mummy", Side = 1 }, { At = 100, Wall = 30 } } }
 local fresh = { Herd = 0, Horns = 0, Money = 0 }
 ok(Rules.play(danger, fresh, {}, 0).Win, "dodged: all three hens are there")
 ok(not Rules.play(danger, fresh, { true }, 0).Win, "caught: two hens are not enough")
 ok(Rules.decode(danger, { 1, 0 })[1] == true and Rules.decode(danger, { 0, 0 })[1] == false, "the danger is read from the client")
 
 -- The crane brings more of every kind, monkey magic moves everybody one kind up
-local load = { Hen = 10, Goat = 0, Cow = 1, Rhino = 0, Elephant = 4 }
+local load = { Hen = 10, Goat = 0, Cow = 1, Lion = 0, Tiger = 0, Rhino = 0, Elephant = 4 }
 Rules.reinforce(load)
 ok(load.Hen == 13 and load.Goat == 0 and load.Cow == 2 and load.Elephant == 5, "the crane brings a part more, at least one")
-local apes = { Hen = 2, Goat = 3, Cow = 1, Rhino = 5, Elephant = 4 }
+local apes = { Hen = 2, Goat = 3, Cow = 1, Lion = 2, Tiger = 3, Rhino = 5, Elephant = 4 }
 Rules.join(apes, { Evolve = true })
-ok(apes.Hen == 0 and apes.Goat == 2 and apes.Cow == 3 and apes.Rhino == 1 and apes.Elephant == 11,
+ok(apes.Hen == 0 and apes.Goat == 2 and apes.Cow == 3 and apes.Lion == 1 and apes.Tiger == 2
+	and apes.Rhino == 3 and apes.Elephant == 11,
 	"everybody one kind up, the elephants bring friends")
 local plain = { Herd = 0, Horns = 0, Money = 0 }
 local function on(events)
 	return { Id = "Test", Special = "Goat", WallScale = 1, Pay = 100, Events = events }
 end
 -- the split wall: the chosen half alone counts
-local split = on({ { At = 50, Wall = 3, Split = { 2, 1 } }, { At = 100, Wall = 1 } })
-ok(Rules.hardness(split, split.Events[1], 1) == 6 and Rules.hardness(split, split.Events[1], 2) == 3, "two halves")
+local split = on({ { At = 50, Wall = 30, Split = { 2, 1 } }, { At = 100, Wall = 10 } })
+ok(Rules.hardness(split, split.Events[1], 1) == 60 and Rules.hardness(split, split.Events[1], 2) == 30, "two halves")
 ok(not Rules.play(split, plain, { 1 }, 0).Win and Rules.play(split, plain, { 2 }, 0).Percent > 50, "the weaker half gives way")
 ok(Rules.decode(split, { 2, 0 })[1] == 2 and Rules.decode(split, { 0, 0 })[1] == 1, "the half is read from the client")
 -- the cake: twice as strong, for one wall only
-local cake = on({ { At = 10, Cake = true, Side = 1 }, { At = 50, Wall = 6 }, { At = 100, Wall = 1 } })
+local cake = on({ { At = 10, Cake = true, Side = 1 }, { At = 50, Wall = 60 }, { At = 100, Wall = 10 } })
 ok(Rules.play(cake, plain, { true }, 0).Percent > 50, "fed hens break a wall twice their power")
 ok(not Rules.play(cake, plain, {}, 0).Win, "not without the cake")
-local twice = on({ { At = 10, Cake = true, Side = 1 }, { At = 50, Wall = 2 }, { At = 100, Wall = 3 } })
+local twice = on({ { At = 10, Cake = true, Side = 1 }, { At = 50, Wall = 20 }, { At = 100, Wall = 30 } })
 ok(not Rules.play(twice, plain, { true }, 0).Win, "after its wall the cake is eaten up")
 ok(Rules.decode(cake, { 1 })[1] == true and Rules.decode(cake, {})[1] == false, "the cake is read from the client")
 -- the crane in a run
-local crane = on({ { At = 10, Crane = true, Side = -1 }, { At = 100, Wall = 4 } })
+local crane = on({ { At = 10, Crane = true, Side = -1 }, { At = 100, Wall = 40 } })
 ok(Rules.play(crane, plain, { true }, 0).Win and not Rules.play(crane, plain, {}, 0).Win, "the fourth hen comes by crane")
 ok(Rules.decode(crane, { 1 })[1] == true, "the crane is read from the client")
 -- the sand castle: a treasure is money, not animals
-local castle = on({ { At = 10, Cage = 2, Side = 1, Treasure = true }, { At = 100, Wall = 1 } })
+local castle = on({ { At = 10, Cage = 20, Side = 1, Treasure = true }, { At = 100, Wall = 10 } })
 local dug = Rules.play(castle, plain, { true }, 0)
 ok(dug.Win and dug.Treasures == 1 and Rules.play(castle, plain, {}, 0).Treasures == 0, "a broken castle gives its treasure")
-ok(Rules.pay(castle, 100, 0, true, 0, 1) - Rules.pay(castle, 100, 0, true) == math.round(100 * Balance.Treasure.Pay),
+ok(Rules.pay(castle, 100, 0, true, 1) - Rules.pay(castle, 100, 0, true) == math.round(100 * Balance.Treasure.Pay),
 	"the treasure pays once, a win does not double it")
-local dugRows, dugSum = Rules.receipt(castle, 100, 2, true, 0.1, 1), 0
+local dugRows, dugSum = Rules.receipt(castle, 100, 2, true, 1), 0
 for _, row in dugRows do
 	dugSum += row.Amount
 end
-ok(dugSum == Rules.pay(castle, 100, 2, true, 0.1, 1) and dugRows[#dugRows].Kind == "Treasure", "rows with a treasure add up")
+ok(dugSum == Rules.pay(castle, 100, 2, true, 1) and dugRows[#dugRows].Kind == "Treasure", "rows with a treasure add up")
 
 -- Choosing a road: only the discovered ones, each on its highest discovered star
 local roads = #Balance.Tracks
@@ -150,10 +151,10 @@ ok(Rules.chosen(3, 0) == 3 and Rules.chosen(3, 1) == 1 and Rules.chosen(3, 9) ==
 -- One run
 local zoo, none = Balance.Tracks[1], { Herd = 0, Horns = 0, Money = 0 }
 local first = Rules.play(zoo, none, { 1 }, 0)
-ok(not first.Win and near(first.Left, 1) and first.Hard == 8, "the first run ends one short at the first wall")
+ok(not first.Win and near(first.Left, 10) and first.Hard == 80, "the first run ends one short at the first wall")
 ok(Rules.close(first), "and that is honestly close")
 ok(first.Seconds < 12, "the first run is short")
-ok(not Rules.close({ Win = false, Left = 2, Hard = 8 }) and not Rules.close({ Win = true, Left = 0, Hard = 1 }), "not close")
+ok(not Rules.close({ Win = false, Left = 20, Hard = 80 }) and not Rules.close({ Win = true, Left = 0, Hard = 10 }), "not close")
 local strong = { Herd = 30, Horns = 30, Money = 0 }
 local all, noCage = {}, {}
 for i, event in zoo.Events do
@@ -168,16 +169,16 @@ ok(not Rules.play(zoo, none, { 1, nil, 1, true, nil, 1, "x", nil, 9 }, 0).Win, "
 -- The run step by step: the client draws it with the same functions the server pays by
 local run = Rules.begin(none, 0)
 ok(Rules.count(run.Herd) == 3 and run.Strength == 1 and not run.Special, "a run starts with the herd of the level")
-local animal, count, left = Rules.ram(run, zoo, 8, 1)
-ok(animal == "Hen" and count == 1 and near(left, 7) and run.Herd.Hen == 2, "one ram: the weakest animal, one hit")
-animal, count, left = Rules.ram(run, zoo, 7, math.huge)
-ok(count == 2 and near(left, 5) and run.Herd.Hen == 0, "the rest of the hens together")
-ok(Rules.ram(run, zoo, 5, 1) == nil, "nobody left to ram")
+local animal, count, left = Rules.ram(run, zoo, 80, 1)
+ok(animal == "Hen" and count == 1 and near(left, 70) and run.Herd.Hen == 2, "one ram: the weakest animal, one hit")
+animal, count, left = Rules.ram(run, zoo, 70, math.huge)
+ok(count == 2 and near(left, 50) and run.Herd.Hen == 0, "the rest of the hens together")
+ok(Rules.ram(run, zoo, 50, 1) == nil, "nobody left to ram")
 run.Special = true
-animal, count, left = Rules.ram(run, zoo, 5, 1)
-ok(animal == zoo.Special and near(left, 2) and not run.Special, "the special one rams last")
+animal, count, left = Rules.ram(run, zoo, 50, 1)
+ok(animal == zoo.Special and near(left, 20) and not run.Special, "the special one rams last")
 run.Herd.Hen = 1e15
-animal, count, left = Rules.ram(run, zoo, 4e14, math.huge)
+animal, count, left = Rules.ram(run, zoo, 4e15, math.huge)
 ok(count == 4e14 and left == 0, "a huge herd is counted at once")
 
 -- Choices as the client sends them: a dense list, 0 = nothing was chosen there
@@ -214,53 +215,57 @@ end
 
 -- The garden
 ok(Rules.gems(false) == 10 and Rules.gems(true) == 15, "gems of a win")
+ok(Rules.gems(false, true) == 20 and Rules.gems(true, true) == 30, "gems of a win with the pass")
 local owned = {}
-ok(Rules.gardenPrice(owned, "FlowerBed") == 5 and Rules.gardenPrice(owned, "Nothing") == nil, "first price")
+ok(Rules.gardenPrice(owned, "FlowerBed") == 10 and Rules.gardenPrice(owned, "Nothing") == nil, "first price")
 ok(Rules.gardenPrice(owned, "Slide") == nil, "the pond is closed at the start")
 owned = { FlowerBed = 3, AppleTree = 3, HayPile = 3, Bench = 3 }
-ok(Rules.gardenPrice(owned, "Slide") == 10 and Rules.gardenPrice(owned, "Boat") == nil, "the pond opens, a boat needs water")
+ok(Rules.gardenPrice(owned, "Slide") == 20 and Rules.gardenPrice(owned, "Boat") == nil, "the pond opens, a boat needs water")
 ok(Rules.gardenPrice(owned, "FlowerBed") == nil, "three levels and no more")
-ok(Rules.gardenBonus(owned) == 0, "no bonus for half a part")
-for _, item in Balance.Garden.Parts[1].Items do
-	owned[item.Id] = 1
-end
-ok(near(Rules.gardenBonus(owned), 0.05), "a full lawn pays more")
 for _, item in Balance.Garden.Parts[1].Items do
 	owned[item.Id] = 3
 end
-ok(near(Rules.gardenBonus(owned), 0.1), "a finished lawn pays more again")
 ok(Rules.readGarden(Rules.packGarden(owned)).Barn == 3 and next(Rules.readGarden("")) == nil, "the garden as text")
-ok(Rules.pay(zoo, 50, 0, false, 0.1) > Rules.pay(zoo, 50, 0, false), "the bonus pays")
-local rows, sum = Rules.receipt(zoo, 100, 2, true, 0.1), 0
-for _, row in rows do
-	sum += row.Amount
+for _, wonder in Balance.Wonders do
+	ok(Rules.gardenPrice({}, wonder.Id) == wonder.Price and Rules.gardenPrice({ [wonder.Id] = 1 }, wonder.Id) == nil,
+		wonder.Id .. " is bought once")
+	ok(Rules.readGarden(Rules.packGarden({ [wonder.Id] = 1 }))[wonder.Id] == 1, wonder.Id .. " as text")
 end
-ok(sum == Rules.pay(zoo, 100, 2, true, 0.1), "rows with a garden add up")
-
+ok(Rules.boost(0) == 1 and Rules.boost(nil) == 1 and Rules.boost(1) == Balance.Boost.Money, "the boost")
+ok(Rules.clock(899) == "14:59" and Rules.clock(86400) == "24:00:00", "the time left")
 -- Short numbers, rounded up, never 1000K
 for value, text in { [0] = "0", [1] = "1", [7.2] = "8", [999] = "999", [1000] = "1K", [1940] = "1.9K", [104000] = "104K",
 	[999500] = "1M", [10800000] = "11M" } do
 	ok(Rules.format(value) == text, `format {value} = {Rules.format(value)}, not {text}`)
 end
 ok(Rules.format(1500) == "1.5K", "one decimal under ten")
-
 -- a gate or a cage shows the power it adds: what the herd has after it minus what it had
 do
-	local herd = { Hen = 2, Goat = 0, Cow = 1, Rhino = 0, Elephant = 0 }
+	local herd = { Hen = 2, Goat = 0, Cow = 1, Lion = 0, Tiger = 0, Rhino = 0, Elephant = 0 }
 	local what = { Animal = "Rhino", Count = 16 }
 	local before = Rules.power(herd, 2.5)
 	Rules.join(herd, what)
 	ok(near(Rules.joinPower(what, 2.5), Rules.power(herd, 2.5) - before), "power a gate adds")
 end
--- and with decimals it is what the number of the herd will grow by
-for _, case in { { 20.4, 4.8, 5 }, { 20.6, 4.8, 5 }, { 20.1, 4.8, 4 }, { 21, 4, 4 } } do
-	local before, added, shown = table.unpack(case)
-	ok(Rules.shownGain(before, added) == shown, `{before} + {added} shows {Rules.shownGain(before, added)}, not {shown}`)
+-- every animal has a whole power with any horns, so a sign shows exactly what the herd grows by
+for horns = 0, 30 do
+	local strength = Rules.strength(horns, 0)
+	local herd = { Hen = 7, Goat = 1, Cow = 1, Lion = 0, Tiger = 0, Rhino = 0, Elephant = 0 }
+	local what = { Animal = "Lion", Count = 3 }
+	local before = Rules.power(herd, strength)
+	Rules.join(herd, what)
+	ok(before == math.floor(before) and Rules.power(herd, strength) - before == Rules.joinPower(what, strength),
+		`horns {horns}: the sign adds up`)
 end
 -- the power of the herd is rounded down: never a number that looks enough and is not
 for value, text in { [20.4] = "20", [20.999] = "20", [21] = "21", [20.99999999] = "21", [999.7] = "999" } do
 	ok(Rules.formatPower(value) == text, `power {value} = {Rules.formatPower(value)}, not {text}`)
 end
+
+-- the table of animals: one animal with its horns
+ok(Rules.animalPower("Hen", 0) == "10" and Rules.animalPower("Hen", 1) == "12", "a hen and her horns")
+ok(Rules.animalPower("Rhino", 19) == "8K", "a rhino with many horns")
+ok(Rules.animalPower("Elephant", 19) == "22K", "big numbers are short")
 
 -- Quiet help for who is stuck
 ok(Rules.help(0) == 0 and Rules.help(Balance.Help.After - 1) == 0 and Rules.help(Balance.Help.After) > 0, "help starts late")

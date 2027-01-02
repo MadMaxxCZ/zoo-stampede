@@ -9,6 +9,8 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local GardenBuilder = require(script.Parent.GardenBuilder)
 local DataService = require(script.Parent.DataService)
+local MonetizationService = require(script.Parent.MonetizationService)
+local PassService = require(script.Parent.PassService)
 
 local GameService = {}
 
@@ -89,10 +91,12 @@ local function join(player)
 		spawned(player.Character)
 	end
 
+	PassService.join(player)
 	local data = DataService.load(player)
 	if data and sessions[player] == session then
 		GardenBuilder.items(workspace.Map.Gardens, session.plot, data.garden)
 		DataService.publish(player)
+		MonetizationService.ready(player) -- only now may a receipt be handled
 	end
 end
 
@@ -109,9 +113,10 @@ local function startRun(player)
 		stuck = if replay then 0 else data.stuck,
 		level = level,
 		replay = replay,
-		bonus = Rules.gardenBonus(data.garden),
+		boost = Rules.boost(data.boost), -- as it stood at the start, it may end on the way
 	}
 	return {
+		Boost = session.run.boost,
 		Upgrades = session.run.upgrades,
 		Stuck = session.run.stuck,
 		Level = session.run.level,
@@ -138,7 +143,12 @@ local function finishRun(player, sent)
 	-- round; and it moves nothing on: best, stuck, gems and the level stay
 	local double = result.Win and not run.replay
 	local record = not run.replay and result.Percent > data.best + 0.05
-	local pay = Rules.pay(track, result.Percent, run.upgrades.Money, double, run.bonus, result.Treasures)
+	local pay = Rules.pay(track, result.Percent, run.upgrades.Money, double, result.Treasures)
+	local rows = Rules.receipt(track, result.Percent, run.upgrades.Money, double, result.Treasures)
+	if run.boost > 1 then
+		table.insert(rows, { Kind = "Boost", Amount = pay * (run.boost - 1) })
+		pay *= run.boost
+	end
 	local gems = 0
 	data.money += pay
 	if not run.replay then
@@ -150,7 +160,7 @@ local function finishRun(player, sent)
 			data.saved[track.Special] = math.max(data.saved[track.Special] or 0, track.Star)
 		end
 		if run.level > data.cleared then
-			gems = Rules.gems(result.Special)
+			gems = Rules.gems(result.Special, PassService.owns(player, Balance.DoubleGems.Key))
 			data.gems += gems
 			data.cleared = run.level
 		end
@@ -165,7 +175,7 @@ local function finishRun(player, sent)
 
 	return {
 		Pay = pay,
-		Rows = Rules.receipt(track, result.Percent, run.upgrades.Money, double, run.bonus, result.Treasures),
+		Rows = rows,
 		Gems = gems,
 		Percent = result.Percent,
 		Record = record,
@@ -234,6 +244,43 @@ local function buyGarden(player, id)
 	return true
 end
 
+local function addBoost(player, seconds)
+	local data = DataService.get(player)
+	data.boost += seconds
+	DataService.publish(player)
+end
+
+-- double money for a time, paid in gems
+local function buyBoost(player, key)
+	local session, data = playing(player)
+	if not data or session.run or os.clock() - session.bought < BUY_PAUSE then
+		return false
+	end
+	for _, option in Balance.Boost.Options do
+		if option.Key == key and data.gems >= option.Gems then
+			session.bought = os.clock()
+			data.gems -= option.Gems
+			addBoost(player, option.Seconds)
+			return true
+		end
+	end
+	return false
+end
+
+-- the boost runs out second by second, only for who is in the game
+local function tick()
+	while true do
+		local passed = math.floor(task.wait(1) + 0.5)
+		for player in sessions do
+			local data = DataService.get(player)
+			if data and data.boost > 0 then
+				data.boost = math.max(0, data.boost - math.max(1, passed))
+				player:SetAttribute("Boost", data.boost)
+			end
+		end
+	end
+end
+
 -- for the admin panel: is he on a run, what he owns was changed, take him to his garden
 function GameService.running(player)
 	local session = sessions[player]
@@ -275,8 +322,27 @@ function GameService.start()
 	remote("FinishRun", finishRun)
 	remote("Buy", buy)
 	remote("BuyGarden", buyGarden)
+	remote("BuyBoost", buyBoost)
 	remote("PickRoad", pickRoad)
+	local buyProduct = Instance.new("RemoteEvent")
+	buyProduct.Name = "BuyProduct"
+	buyProduct.Parent = remotes
 	remotes.Parent = ReplicatedStorage
+
+	for _, pack in Balance.GemPacks do
+		MonetizationService.register(pack.Key, function(player)
+			DataService.get(player).gems += pack.Gems
+			DataService.publish(player)
+		end)
+	end
+	for _, option in Balance.Boost.Options do
+		MonetizationService.register(option.Key, function(player)
+			addBoost(player, option.Seconds)
+		end)
+	end
+	MonetizationService.start()
+	PassService.start()
+	task.spawn(tick)
 
 	Players.PlayerAdded:Connect(join)
 	-- nothing here may wait before the last save
@@ -288,6 +354,7 @@ function GameService.start()
 		end
 		sessions[player] = nil
 		DataService.release(player)
+		PassService.leave(player)
 	end)
 	for _, player in Players:GetPlayers() do
 		task.spawn(join, player) -- a load waits, the others must not wait for it

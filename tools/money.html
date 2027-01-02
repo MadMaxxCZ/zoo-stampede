@@ -1,22 +1,32 @@
 <!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas id="a" width="256" height="256"></canvas><script>
-// The picture on the MONEY card, drawn like the animals: flat colours, thick ink line.
+// The picture of money (assets/ui/money.png): a pile of three bundles of green notes with a
+// paper band, thick ink line as the animals. Seen from above at a slant.
 const INK="#1d2433", c=document.getElementById("a").getContext("2d");
-c.lineJoin="round"; c.lineCap="round"; c.strokeStyle=INK;
-const fill=(col,w=8)=>{c.fillStyle=col;c.fill();c.lineWidth=w;c.stroke();};
-const oval=(x,y,rx,ry,col,w)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);fill(col,w);};
-// top of the sack
-c.beginPath(); c.moveTo(108,70); c.quadraticCurveTo(78,36,84,22); c.quadraticCurveTo(104,36,126,16); c.quadraticCurveTo(146,38,170,22); c.quadraticCurveTo(174,40,146,70); c.closePath(); fill("#e8b65a");
-// sack
-const sack=()=>{ c.beginPath(); c.moveTo(104,68); c.bezierCurveTo(30,100,18,222,88,236); c.lineTo(170,236); c.bezierCurveTo(240,222,226,100,150,68); c.closePath(); };
-sack(); fill("#f6c96b");
-c.save(); sack(); c.clip(); c.fillStyle="rgba(120,60,10,.18)"; c.beginPath(); c.ellipse(206,176,60,96,0,0,7); c.fill(); c.fillStyle="rgba(255,255,255,.45)"; c.beginPath(); c.ellipse(76,128,16,34,0.5,0,7); c.fill(); c.restore();
-sack(); c.lineWidth=8; c.stroke();
-// rope
-c.beginPath(); c.roundRect(94,60,66,20,10); fill("#ff5a36");
-// dollar
-c.font="bold 112px 'Arial Rounded MT Bold','Segoe UI Black',sans-serif"; c.textAlign="center"; c.textBaseline="middle";
-c.lineWidth=16; c.strokeText("$",128,160); c.fillStyle="#57d64a"; c.fillText("$",128,160);
-// coins in front
-const coin=(x,y)=>{ oval(x,y+9,30,13,"#d99a00",6); oval(x,y,30,13,"#ffc928",6); };
-coin(46,222); coin(46,206); coin(46,190); coin(212,222); coin(212,206); coin(176,230);
+c.lineJoin="round"; c.lineCap="round";
+const U=[140,54], V=[74,-46], H=36; // long side down right, short side up right, height of a bundle
+const at=(o,u,v,h=0)=>[o[0]+U[0]*u+V[0]*v, o[1]+U[1]*u+V[1]*v+h];
+const path=(pts)=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();};
+const shape=(pts,col,w=8)=>{path(pts);c.fillStyle=col;c.fill();if(w){c.strokeStyle=INK;c.lineWidth=w;c.stroke();}};
+const line=(a,b,col,w)=>{c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=col;c.lineWidth=w;c.stroke();};
+const grad=(y0,y1,a,b)=>{const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g;};
+function bundle(o){
+  const front=[at(o,0,0),at(o,1,0),at(o,1,0,H),at(o,0,0,H)], side=[at(o,1,0),at(o,1,1),at(o,1,1,H),at(o,1,0,H)];
+  shape(front,"#3fbf3a"); shape(side,"#2a9433");
+  for(const h of [13,24]){ line(at(o,.04,0,h),at(o,.96,0,h),"#1f7a2c",3.5); line(at(o,1,.06,h),at(o,1,.94,h),"#17611f",3.5); }
+  line(at(o,.04,0,6),at(o,.96,0,6),"#8ff07a",3.5);
+  // the band round the bundle
+  shape([at(o,.38,0),at(o,.62,0),at(o,.62,0,H),at(o,.38,0,H)],"#e4eaf4",6);
+  const top=[at(o,0,0),at(o,1,0),at(o,1,1),at(o,0,1)];
+  shape(top,grad(o[1]-46,o[1]+54,"#a4f57c","#4fcf45"));
+  shape([at(o,.08,.13),at(o,.92,.13),at(o,.92,.87),at(o,.08,.87)],"rgba(0,0,0,0)",0);
+  c.strokeStyle="#2ea838"; c.lineWidth=5; c.stroke();
+  shape([at(o,.38,0),at(o,.62,0),at(o,.62,1),at(o,.38,1)],"#ffffff",6);
+  path(top); c.strokeStyle=INK; c.lineWidth=8; c.stroke();
+}
+bundle([22,142]); bundle([18,108]); bundle([24,74]);
+// the dollar lying on the band of the top note
+const m=at([24,74],.5,.5);
+c.save(); c.translate(...m); c.transform(U[0]/150,U[1]/150,-V[0]/87,-V[1]/87,0,0);
+c.font="bold 58px 'Arial Rounded MT Bold','Segoe UI Black',sans-serif"; c.textAlign="center"; c.textBaseline="middle";
+c.fillStyle="#1f9a2e"; c.fillText("$",0,3); c.restore();
 </script>

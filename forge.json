@@ -10,6 +10,11 @@
   },
   "layers": [],
   "core": {
+    "ReplicatedStorage/Shared/ShopStyle.lua": {
+      "name": "ShopStyle",
+      "version": "0.1.0",
+      "sha256": "f8efb28484676dddf3f80ffc29f7fd6049d17d8ef740c3feeb3505f74db537f5"
+    },
     "ServerScriptService/Services/DataService.lua": {
       "name": "DataService",
       "version": "0.4.1",
@@ -29,6 +34,21 @@
       "name": "AdminPanel",
       "version": "0.1.0",
       "sha256": "e96d87b4cad5790f290df0cda0c71eb6e493cc8ebf1a4968ac93b0736db0f060"
+    },
+    "ServerScriptService/Services/MonetizationService.lua": {
+      "name": "MonetizationService",
+      "version": "0.4.1",
+      "sha256": "b5d995c63355192184efda1bd2048d4d6128f542dd3517ee2c011ef43f099550"
+    },
+    "ServerScriptService/Services/PassService.lua": {
+      "name": "PassService",
+      "version": "0.4.1",
+      "sha256": "555be1dd777be84a0aaf91f9818ac621e121abb248e189af59230da556b2ab8e"
+    },
+    "ServerScriptService/Services/ReceiptRules.lua": {
+      "name": "ReceiptRules",
+      "version": "0.3.0",
+      "sha256": "9382df323276350b9d74d9c58521bd2977f9b85e8e8dc286c8be21f7e3332384"
     }
   },
   "stores": [

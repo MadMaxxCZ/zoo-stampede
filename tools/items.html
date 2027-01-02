@@ -1,0 +1,263 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas id="a" width="1024" height="1024"></canvas><script>
+// The things of the gardens, one picture per level (assets/ui/items_1..3.png, ?l=1..3; ?l=4 = the wonders), in the
+// style of tools/atlas.html. Sixteen cells of 256 px, four in a row, in the order of ITEMS
+// (the same as in Shared/Art.lua). Feet at y = 245; Pond and Lilies are seen from above.
+const INK = "#1d2433", L = Number(new URLSearchParams(location.search).get("l") || 1);
+let c = document.getElementById("a").getContext("2d");
+c.lineJoin = "round"; c.lineCap = "round";
+const mix = (hex, k) => "#" + [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, "0"); }).join("");
+function paint(path, col, y0, y1, w = 6) {
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, mix(col, 0.3)); g.addColorStop(0.5, col); g.addColorStop(1, mix(col, -0.22));
+  c.beginPath(); path(); c.fillStyle = g; c.fill();
+  if (w) { c.strokeStyle = INK; c.lineWidth = w; c.stroke(); }
+}
+const poly = (pts, col, w) => { const ys = pts.map((p) => p[1]); paint(() => { pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }, col, Math.min(...ys), Math.max(...ys), w); };
+const rect = (x, y, w, h, r, col, lw) => paint(() => c.roundRect(x, y, w, h, r), col, y, y + h, lw);
+const oval = (x, y, rx, ry, col, w, rot = 0) => paint(() => c.ellipse(x, y, rx, ry, rot, 0, 7), col, y - ry, y + ry, w);
+const stroke = (col, w, fn, ink = 0) => { c.beginPath(); fn(); if (ink) { c.strokeStyle = INK; c.lineWidth = w + ink * 2; c.stroke(); } c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+const line = (x0, y0, x1, y1, col, w, ink = 4) => stroke(col, w, () => { c.moveTo(x0, y0); c.lineTo(x1, y1); }, ink);
+const curve = (x0, y0, cx, cy, x1, y1, col, w, ink = 4) => stroke(col, w, () => { c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); }, ink);
+const dot = (x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); };
+
+const RED = "#e5483c", YELLOW = "#ffc421", PINK = "#ff6fa3", PURPLE = "#a86be8", BLUE = "#3ca8f0", WHITE = "#ffffff",
+  CREAM = "#fff3da", WOOD = "#d98e46", DARK = "#a86a38", LEAF = "#55bd48", LEAF2 = "#3f9e3a", STONE = "#aab4c8", WATER = "#35b7f0", IRON = "#46526e";
+
+function flower(x, y, r, col) {
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; oval(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.8, r * 0.8, col, 3); }
+  oval(x, y, r * 0.75, r * 0.75, "#ffd21f", 3);
+}
+function bush(x, y, k) {
+  for (const [dx, dy, r, col] of [[-52, 8, 40, LEAF2], [52, 8, 40, LEAF2], [-24, -22, 42, LEAF], [28, -26, 40, LEAF], [0, 6, 52, "#47ad40"]]) oval(x + dx * k, y + dy * k, r * k, r * k * 0.92, col, 5);
+}
+function star(x, y, r, col) { poly(Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, k = i % 2 ? r * 0.45 : r; return [x + Math.cos(a) * k, y + Math.sin(a) * k]; }), col, 4); }
+function flag(x, y, col) { line(x, y + 30, x, y, IRON, 4, 3); poly([[x, y], [x + 28, y + 9], [x, y + 18]], col, 4); }
+// a small roof with a thick edge, apex at (x, y)
+function roof(x, y, w, h, col) {
+  poly([[x - w / 2, y + h], [x, y], [x + w / 2, y + h]], col, 6);
+  line(x - w / 2 + 16, y + h - 9, x, y + 13, mix(col, 0.35), 6, 0);
+}
+function eye(x, y, r) { dot(x, y, r, INK); dot(x - r * 0.3, y - r * 0.35, r * 0.35, WHITE); }
+function frog(x, y, k) {
+  oval(x, y - 20 * k, 30 * k, 22 * k, LEAF, 5);
+  for (const s of [-1, 1]) { oval(x + s * 16 * k, y - 40 * k, 12 * k, 12 * k, LEAF, 5); dot(x + s * 16 * k, y - 41 * k, 7 * k, WHITE); eye(x + s * 16 * k, y - 40 * k, 4.5 * k); }
+  curve(x - 12 * k, y - 20 * k, x, y - 10 * k, x + 12 * k, y - 20 * k, INK, 3, 0);
+  for (const s of [-1, 1]) oval(x + s * 24 * k, y - 4 * k, 13 * k, 7 * k, LEAF2, 4);
+}
+function duck(x, y, k, col) {
+  oval(x, y - 16 * k, 26 * k, 17 * k, col, 5); oval(x - 4 * k, y - 18 * k, 12 * k, 8 * k, mix(col, -0.12), 3);
+  oval(x + 16 * k, y - 38 * k, 15 * k, 15 * k, col, 5); poly([[x + 28 * k, y - 40 * k], [x + 44 * k, y - 35 * k], [x + 28 * k, y - 30 * k]], "#ff9a28", 4); eye(x + 19 * k, y - 42 * k, 3.5 * k);
+}
+function lamp(x, y0) {
+  rect(x - 18, 233, 36, 12, 6, IRON, 5); rect(x - 7, y0 + 40, 14, 196 - y0, 4, IRON, 5);
+  const g = c.createRadialGradient(x, y0 + 20, 4, x, y0 + 20, 50); g.addColorStop(0, "rgba(255,230,90,.85)"); g.addColorStop(1, "rgba(255,230,90,0)"); c.fillStyle = g; c.fillRect(x - 50, y0 - 30, 100, 100);
+  rect(x - 17, y0 + 4, 34, 36, 9, "#ffe14d", 5); line(x, y0 + 10, x, y0 + 34, "#f0a020", 4, 0);
+  poly([[x - 27, y0 + 7], [x, y0 - 14], [x + 27, y0 + 7]], IRON, 5); dot(x, y0 - 16, 5, INK);
+}
+function apple(x, y) { oval(x, y, 11, 11, "#ff4b3e", 4); dot(x - 4, y - 4, 3, "#ffc0b8"); }
+
+const ITEMS = [
+  function FlowerBed() {
+    const cols = [PINK, YELLOW, "#b08bff", "#ff5a4f", WHITE];
+    const w = [150, 196, 216][L - 1], x0 = 128 - w / 2;
+    if (L === 3) { curve(x0 + 14, 190, 128, 40, x0 + w - 14, 190, WOOD, 9); for (const [x, y] of [[66, 140], [96, 118], [128, 110], [160, 118], [190, 140]]) { oval(x, y + 6, 14, 9, LEAF, 4); flower(x, y, 8, PINK); } }
+    const n = [3, 5, 6][L - 1];
+    for (let i = 0; i < n; i++) { const x = x0 + 24 + i * (w - 48) / (n - 1), y = [166, 148, 172, 152, 168, 146][i];
+      line(x, y, x, 214, LEAF2, 6, 3); oval(x + 11, y + 30, 11, 6, LEAF, 3, -0.6); flower(x, y, 13, cols[(i + L) % (L + 2)]); }
+    rect(x0, 205, w, 40, 12, L === 1 ? DARK : L === 2 ? WOOD : "#c4743c", 6);
+    for (let x = x0 + 30; x < x0 + w - 10; x += 34) line(x, 212, x, 238, mix(DARK, -0.2), 4, 0);
+    if (L >= 2) rect(x0 - 5, 201, w + 10, 13, 6, YELLOW, 5);
+  },
+  function AppleTree() {
+    const h = [120, 150, 180][L - 1], r = [40, 52, 62][L - 1], cy = 245 - h;
+    poly([[128 - 10 - L * 4, 243], [128 - 7 - L * 2, cy + r * 0.4], [128 + 7 + L * 2, cy + r * 0.4], [128 + 10 + L * 4, 243]], DARK, 6);
+    for (const [dx, dy, k, col] of [[-0.7, 0.35, 0.72, LEAF2], [0.7, 0.35, 0.72, LEAF2], [0, -0.1, 1, LEAF], [-0.05, 0.6, 0.7, "#47ad40"]]) oval(128 + dx * r, cy + dy * r, k * r, k * r * 0.9, col, 6);
+    for (const [dx, dy] of [[-0.55, 0.05], [0.4, -0.45], [0.75, 0.3], [-0.2, 0.65], [0.1, -0.05], [-0.4, -0.55], [0.35, 0.65], [-0.85, 0.45], [0.55, -0.05]].slice(0, [2, 5, 9][L - 1])) apple(128 + dx * r, cy + dy * r);
+    if (L === 3) { oval(52, 238, 11, 10, "#ff4b3e", 4); oval(200, 240, 10, 9, "#ff4b3e", 4); flower(86, 238, 7, WHITE); flower(174, 239, 7, PINK); }
+  },
+  function HayPile() {
+    const bale = (x, y) => { rect(x, y, 78, 56, 15, "#ffca3a", 6); for (const d of [22, 55]) line(x + d, y + 4, x + d, y + 52, "#c4742c", 7, 0); for (const [a, b] of [[10, 18], [34, 38], [62, 22]]) line(x + a, y + b, x + a + 9, y + b - 5, "#e8a21e", 4, 0); };
+    for (const [x, y] of [[[50, 189], [128, 189]], [[50, 189], [128, 189], [89, 135]], [[10, 189], [88, 189], [166, 189], [49, 135], [127, 135], [88, 81]]][L - 1]) bale(x, y);
+    if (L === 2) { line(214, 100, 198, 238, DARK, 8); for (const d of [-16, 0, 16]) line(214 + d, 104, 218 + d, 74, STONE, 5, 3); line(196, 101, 232, 106, STONE, 5, 3); }
+    if (L === 3) { oval(128, 66, 26, 18, WHITE, 5); poly([[112, 52], [118, 40], [126, 50], [134, 38], [142, 52]], "#ff4b3e", 4); eye(119, 62, 4); eye(137, 62, 4); poly([[122, 70], [134, 70], [128, 79]], "#ffa021", 3); }
+  },
+  function Bench() {
+    const col = [WOOD, "#4a90e0", YELLOW][L - 1], w = [128, 150, 168][L - 1], x = (L === 1 ? 128 : 112) - w / 2;
+    if (L === 3) { for (const s of [x + 4, x + w - 4]) line(s, 240, s, 74, IRON, 7); }
+    for (const s of [x + 14, x + w - 28]) rect(s, 205, 14, 40, 4, IRON, 5);
+    rect(x + 4, 136, w - 8, 26, 9, col, 6); rect(x + 4, 170, w - 8, 22, 9, col, 6); rect(x - 6, 198, w + 12, 22, 10, mix(col, 0.15), 6);
+    if (L >= 2) { rect(x + w + 12, 208, 48, 37, 9, STONE, 6); bush(x + w + 36, 196, 0.42); flower(x + w + 30, 188, 7, PINK); }
+    if (L === 3) { for (let i = 0; i < 6; i++) { const a = x - 10 + i * (w + 20) / 6, b = a + (w + 20) / 6; paint(() => { c.moveTo(a, 58); c.lineTo(b, 58); c.lineTo(b, 90); c.arc((a + b) / 2, 90, (b - a) / 2, 0, Math.PI); c.closePath(); }, i % 2 ? WHITE : RED, 58, 100, 5); } rect(x - 14, 48, w + 28, 16, 7, RED, 5); }
+  },
+  function Lantern() {
+    if (L === 1) lamp(128, 80);
+    if (L === 2) { lamp(80, 56); lamp(176, 56); }
+    if (L === 3) { curve(54, 66, 128, 140, 202, 66, IRON, 3, 2); for (const [i, x] of [82, 106, 130, 154, 178].entries()) { const t = (x - 54) / 148; const y = 66 + 148 * t * (1 - t) + 9; oval(x, y, 9, 11, [RED, YELLOW, BLUE, PINK, LEAF][i], 4); dot(x - 3, y - 4, 3, WHITE); } lamp(48, 48); lamp(208, 48); }
+  },
+  function Swing() {
+    const w = [140, 190, 204][L - 1], top = [86, 70, 78][L - 1], x0 = 128 - w / 2, x1 = 128 + w / 2;
+    const col = L === 1 ? WOOD : RED;
+    for (const [x, s] of [[x0, -1], [x1, 1]]) { line(x, top, x + s * 20, 240, col, 12); line(x, top, x - s * 14, 240, col, 12); }
+    rect(x0 - 12, top - 9, w + 24, 18, 8, DARK, 6);
+    for (const x of L === 1 ? [128] : [128 - w / 5, 128 + w / 5]) { for (const d of [-20, 20]) line(x + d, top + 10, x + d, 190, "#cfd6e4", 4, 3); rect(x - 29, 188, 58, 15, 7, L === 3 ? YELLOW : WOOD, 5); }
+    if (L === 3) { roof(128, top - 62, w + 40, 54, "#4a90e0"); flag(128, top - 78, YELLOW); }
+  },
+  function BirdHouse() {
+    const house = (x, y, w, col) => { rect(x - 8, y + w * 0.75, 16, 242 - y - w * 0.75, 4, DARK, 5); rect(x - w / 2, y, w, w * 0.85, 10, col, 6); oval(x, y + w * 0.35, w * 0.17, w * 0.17, "#5a2b22", 5); line(x, y + w * 0.62, x, y + w * 0.72, DARK, 7, 3); roof(x, y - w * 0.55, w * 1.35, w * 0.62, RED); };
+    if (L >= 2) house(L === 2 ? 72 : 52, 150, L === 2 ? 60 : 54, YELLOW);
+    if (L === 3) house(206, 138, 54, BLUE);
+    house(L === 1 ? 128 : L === 2 ? 160 : 128, L === 1 ? 110 : L === 2 ? 100 : 80, [80, 78, 82][L - 1], CREAM);
+    const bird = (x, y, col) => { oval(x, y, 17, 14, col, 5); oval(x - 5, y + 1, 9, 6, mix(col, -0.15), 3); poly([[x + 14, y - 4], [x + 27, y + 1], [x + 14, y + 5]], "#ffa021", 3); eye(x + 6, y - 5, 3.5); };
+    if (L === 2) bird(206, 76, "#3cc8ff");
+    if (L === 3) { bird(196, 66, "#3cc8ff"); bird(44, 82, "#ff6fa3"); }
+  },
+  function Barn() {
+    const w = [120, 150, 156][L - 1], x = (L === 3 ? 100 : 128) - w / 2, top = [140, 118, 100][L - 1], col = [WOOD, RED, RED][L - 1];
+    const mid = x + w / 2;
+    if (L === 3) { rect(188, 110, 52, 135, 8, "#c9d3e6", 6); for (const y of [150, 185, 218]) line(192, y, 236, y, "#8f9bb8", 5, 0); paint(() => { c.ellipse(214, 112, 29, 30, 0, Math.PI, 0); c.closePath(); }, RED, 82, 112, 6); }
+    poly([[x, 245], [x, top], [mid, top - w * 0.36], [x + w, top], [x + w, 245]], col, 7);
+    for (let a = x + 24; a < x + w - 10; a += 24) line(a, top + 6, a, 240, mix(col, -0.16), 4, 0);
+    curve(x - 12, top + 8, x + 6, top - 20, mid, top - w * 0.38, L === 1 ? DARK : "#7a4a8f", 18, 5);
+    curve(x + w + 12, top + 8, x + w - 6, top - 20, mid, top - w * 0.38, L === 1 ? DARK : "#7a4a8f", 18, 5);
+    const dw = w * 0.46; rect(mid - dw / 2, 180, dw, 65, 6, CREAM, 6); rect(mid - dw / 2 + 8, 188, dw - 16, 57, 3, col, 4);
+    line(mid - dw / 2 + 11, 192, mid + dw / 2 - 11, 242, CREAM, 6, 2); line(mid + dw / 2 - 11, 192, mid - dw / 2 + 11, 242, CREAM, 6, 2);
+    if (L >= 2) { rect(mid - 22, top - 4, 44, 40, 9, CREAM, 5); rect(mid - 14, top + 4, 28, 24, 4, "#5a2b22", 4); for (const d of [-8, 2, 10]) line(mid + d, top + 26, mid + d + 4, top + 10, "#ffcf3f", 4, 2); }
+    if (L === 3) { flag(mid, top - w * 0.38 - 30, YELLOW); bush(x + 8, 232, 0.36); bush(214, 232, 0.34); flower(x + 2, 222, 6, PINK); flower(220, 224, 6, WHITE); }
+  },
+  function Pond() {
+    const k = [0.8, 0.92, 1][L - 1];
+    const blob = (s) => () => { const r = [112, 100, 118, 105, 114, 98, 116, 104, 108]; const p = r.map((v, i) => { const a = i * 2 * Math.PI / r.length; return [128 + Math.cos(a) * v * s * k, 128 + Math.sin(a) * v * s * k * 0.94]; }); c.moveTo((p[8][0] + p[0][0]) / 2, (p[8][1] + p[0][1]) / 2); p.forEach(([x, y], i) => { const q = p[(i + 1) % p.length]; c.quadraticCurveTo(x, y, (x + q[0]) / 2, (y + q[1]) / 2); }); c.closePath(); };
+    paint(blob(1.07), "#e8c27a", 10, 246, 6); paint(blob(0.9), WATER, 30, 226, 5); paint(blob(0.6), "#1f9be0", 60, 196, 0);
+    for (const [x, y, w] of [[70, 92, 34], [150, 76, 26], [150, 170, 38], [82, 172, 24]]) curve(x, y, x + w / 2, y - 10, x + w, y, "#c8ecff", 5, 0);
+    if (L >= 2) for (let i = 0; i < 9; i++) { const a = i * 0.72 + 0.3; oval(128 + Math.cos(a) * 112 * k, 128 + Math.sin(a) * 104 * k, 14 + i % 3 * 3, 11 + i % 2 * 3, STONE, 5); }
+    if (L === 3) for (const [x, y] of [[36, 190], [52, 204], [214, 58]]) { line(x, y, x - 4, y - 40, LEAF2, 5, 3); oval(x - 4, y - 42, 6, 14, DARK, 4); }
+  },
+  function DuckHouse() {
+    const s = [84, 96, 104][L - 1], x = L === 1 ? 70 : 92, y = 232 - s * 0.85;
+    for (const d of [10, s - 24]) rect(x + d, 226, 14, 18, 3, DARK, 5);
+    rect(x, y, s, s * 0.82, 10, [WOOD, CREAM, YELLOW][L - 1], 6);
+    paint(() => { c.moveTo(x + s * 0.3, y + s * 0.82); c.lineTo(x + s * 0.3, y + s * 0.5); c.arc(x + s / 2, y + s * 0.5, s * 0.2, Math.PI, 0); c.lineTo(x + s * 0.7, y + s * 0.82); c.closePath(); }, "#5a2b22", y, y + s, 5);
+    roof(x + s / 2, y - s * 0.55, s * 1.4, s * 0.62, RED);
+    duck(L === 1 ? 196 : 34, 243, 1, YELLOW);
+    if (L >= 2) duck(208, 243, 0.85, YELLOW);
+    if (L === 3) { duck(124, 244, 0.7, WHITE); flag(x + s / 2, y - s * 0.55 - 30, BLUE); }
+  },
+  function Bridge() {
+    const col = [WOOD, RED, YELLOW][L - 1], rise = [28, 44, 56][L - 1];
+    const y = (t) => 232 - rise * 4 * t * (1 - t);
+    const rail = (h, w) => stroke(col, w, () => { c.moveTo(16, y(0) - h); for (let i = 1; i <= 20; i++) c.lineTo(16 + i * 11.2, y(i / 20) - h); }, 5);
+    if (L >= 2) { for (let i = 0; i <= 4; i++) { const t = i / 4; line(20 + t * 216, y(t), 20 + t * 216, y(t) - 44, DARK, 8); } rail(46, 9); }
+    rail(0, 24);
+    for (let i = 1; i < 10; i++) line(16 + i * 22.4, y(i / 10) - 8, 16 + i * 22.4, y(i / 10) + 8, mix(col, -0.25), 4, 0);
+    if (L === 3) for (const x of [22, 234]) { line(x, 232, x, 160, IRON, 8); oval(x, 150, 15, 16, "#ffe14d", 5); dot(x - 5, 144, 4, WHITE); }
+  },
+  function Boat() {
+    const col = [WOOD, RED, "#4a90e0"][L - 1];
+    if (L >= 2) { line(128, 196, 128, L === 3 ? 30 : 60, DARK, 9); poly([[136, L === 3 ? 44 : 72], [136, 168], [214, 168]], L === 3 ? YELLOW : WHITE, 6); if (L === 3) { poly([[120, 60], [120, 168], [62, 168]], WHITE, 6); flag(128, 16, RED); star(164, 140, 16, RED); } }
+    poly([[22, 188], [234, 188], [198, 240], [58, 240]], col, 7);
+    rect(16, 178, 224, 18, 8, CREAM, 6);
+    if (L === 1) { line(96, 178, 60, 128, DARK, 8); oval(54, 120, 12, 18, DARK, 5, -0.6); }
+    for (const x of [90, 128, 166].slice(0, L)) oval(x, 214, 11, 11, "#c9eeff", 5);
+    curve(20, 243, 70, 232, 128, 243, WATER, 7, 2); curve(128, 243, 186, 232, 236, 243, WATER, 7, 2);
+  },
+  function Lilies() {
+    const pads = [[92, 150, 44], [164, 96, 38], [172, 180, 34], [76, 74, 34], [128, 214, 26], [36, 164, 24], [128, 44, 28], [214, 134, 28], [54, 216, 22]].slice(0, L * 3);
+    pads.forEach(([x, y, r], i) => { const a = i * 1.9; paint(() => { c.moveTo(x, y); c.arc(x, y, r, a + 0.4, a + 6.1); c.closePath(); }, i % 2 ? LEAF : LEAF2, y - r, y + r, 5); line(x, y, x + Math.cos(a + 3.2) * r * 0.65, y + Math.sin(a + 3.2) * r * 0.65, "#8ee07c", 3, 0); });
+    pads.slice(0, L * 2 - 1).forEach(([x, y, r], i) => flower(x, y, r * 0.3, i % 2 ? WHITE : "#ff8fc0"));
+  },
+  function FrogRock() {
+    oval(128, 220, [70, 78, 84][L - 1], [26, 34, 40][L - 1], STONE, 7); curve(86, 206, 104, 190, 128, 188, "#dbe2f0", 6, 0);
+    const top = 220 - [26, 34, 40][L - 1] + 12;
+    frog(128, top, 1.1 + L * 0.12);
+    if (L >= 2) frog(44, 242, 0.85);
+    if (L === 3) { frog(212, 242, 0.85); poly([[104, top - 70], [108, top - 100], [118, top - 86], [128, top - 106], [138, top - 86], [148, top - 100], [152, top - 70]], YELLOW, 5); }
+  },
+  function Slide() {
+    const h = [90, 125, 140][L - 1], top = 245 - h, col = [BLUE, RED, PURPLE][L - 1];
+    for (const x of [40, 84]) line(x, 240, x, top, DARK, 11);
+    for (let y = 222; y > top + 20; y -= 28) line(40, y, 84, y, WOOD, 7, 3);
+    stroke(col, 34, () => { c.moveTo(92, top + 6); c.bezierCurveTo(150, top + 20, 150, 232, 226, 228); }, 6);
+    stroke(mix(col, 0.45), 8, () => { c.moveTo(94, top - 1); c.bezierCurveTo(158, top + 14, 156, 222, 224, 219); });
+    rect(30, top, 78, 15, 6, WOOD, 6);
+    if (L >= 2) { for (const x of [36, 100]) line(x, top, x, top - 36, DARK, 7); line(36, top - 30, 100, top - 30, WOOD, 7, 3); }
+    if (L === 3) { for (const x of [36, 100]) line(x, top - 30, x, top - 52, DARK, 7); roof(68, top - 88, 104, 44, YELLOW); flag(68, top - 103, RED); }
+  },
+  function Fountain() {
+    const jet = (x0, y0, cx, cy, x1, y1) => curve(x0, y0, cx, cy, x1, y1, "#c4ecff", 7, 3);
+    const basin = (y, rx, ry) => { oval(128, y, rx, ry, STONE, 6); oval(128, y - ry * 0.25, rx - 13, ry * 0.58, WATER, 4); };
+    rect(20, 208, 216, 30, 14, STONE, 6); basin(208, 108, 25);
+    const tiers = [[150, 54], [102, 38], [60, 26]].slice(0, L);
+    let low = 206;
+    for (const [y, rx] of tiers) { rect(116, y, 24, low - y, 6, STONE, 5); basin(y, rx, rx * 0.26); low = y; }
+    const [ty, trx] = tiers[L - 1];
+    for (const s of [-1, 1]) { jet(128, ty - 26, 128 + s * 36, ty - 60, 128 + s * (trx - 4), ty - 2); for (const [y, rx] of tiers.slice(0, L - 1)) jet(128 + s * rx * 0.55, y - 4, 128 + s * (rx + 26), y - 18, 128 + s * (rx + 18), y + 38); }
+    oval(128, ty - 28, 10, 15, "#c4ecff", 4);
+    if (L === 3) { star(28, 150, 11, YELLOW); star(230, 112, 9, YELLOW); }
+  },
+];
+// The five wonders of the farm (assets/ui/items_4.png, ?l=4): one picture each, in the order
+// of Balance.Wonders
+const WONDERS = [
+  function Rainbow() {
+    [RED, "#ff9a28", YELLOW, LEAF, BLUE, PURPLE].forEach((col, i) => stroke(col, 13, () => { c.arc(128, 226, 112 - i * 13, Math.PI, 0); }));
+    stroke(INK, 5, () => { c.arc(128, 226, 119, Math.PI, 0); }); stroke(INK, 5, () => { c.arc(128, 226, 40, Math.PI, 0); });
+    for (const x of [48, 208]) for (const [dx, dy, r] of [[-22, 6, 20], [22, 6, 20], [0, -6, 26]]) oval(x + dx, 226 + dy, r, r * 0.85, WHITE, 5);
+    star(30, 100, 12, YELLOW); star(228, 86, 10, YELLOW);
+  },
+  function Train() {
+    line(8, 240, 248, 240, IRON, 6);
+    const wheel = (x, r) => { oval(x, 240 - r, r, r, IRON, 5); dot(x, 240 - r, r * 0.35, "#dbe2f0"); };
+    rect(14, 176, 82, 46, 9, BLUE, 6); for (const x of [36, 74]) { oval(x, 166, 15, 15, x < 50 ? "#ffa021" : "#b9c2d6", 5); eye(x - 5, 163, 3); eye(x + 5, 163, 3); }
+    rect(108, 130, 62, 92, 9, RED, 6); rect(120, 144, 38, 32, 6, "#c9eeff", 5); rect(100, 118, 78, 18, 7, YELLOW, 5);
+    rect(166, 168, 72, 54, 20, RED, 6); rect(196, 124, 24, 46, 4, IRON, 5); rect(190, 114, 36, 14, 5, YELLOW, 5);
+    for (const [x, y, r] of [[212, 84, 15], [188, 58, 19], [156, 44, 22]]) oval(x, y, r, r * 0.9, WHITE, 5);
+    for (const [x, r] of [[34, 18], [76, 18], [132, 22], [184, 16], [220, 16]]) wheel(x, r);
+  },
+  function Wheel() {
+    const cx = 128, cy = 112, r = 88;
+    line(cx, cy, 66, 240, IRON, 11); line(cx, cy, 190, 240, IRON, 11);
+    stroke(PINK, 10, () => { c.arc(cx, cy, r, 0, 7); }, 4);
+    const cols = [RED, YELLOW, BLUE, LEAF, PURPLE, "#ff9a28", PINK, "#3cc8ff"];
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; line(cx, cy, cx + Math.cos(a) * r, cy + Math.sin(a) * r, "#dbe2f0", 5, 3); }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; rect(x - 17, y - 2, 34, 26, 9, cols[i], 5); line(x - 9, y + 7, x + 9, y + 7, WHITE, 5, 0); }
+    oval(cx, cy, 17, 17, YELLOW, 6); rect(50, 232, 156, 13, 6, DARK, 5);
+  },
+  function Castle() {
+    const tower = (x, w, top, col) => { rect(x - w / 2, top, w, 245 - top, 6, "#d5dcee", 6); poly([[x - w / 2 - 9, top + 4], [x, top - w * 0.9], [x + w / 2 + 9, top + 4]], col, 6); rect(x - 7, top + 20, 14, 24, 7, "#5a2b22", 4); };
+    rect(54, 140, 148, 105, 4, "#c3cbe0", 6); for (let x = 62; x < 190; x += 28) rect(x, 124, 18, 22, 4, "#c3cbe0", 5);
+    tower(46, 50, 118, BLUE); tower(210, 50, 118, BLUE); tower(128, 62, 82, RED);
+    paint(() => { c.moveTo(100, 244); c.lineTo(100, 200); c.arc(128, 200, 28, Math.PI, 0); c.lineTo(156, 244); c.closePath(); }, WOOD, 170, 244, 6);
+    line(128, 176, 128, 242, DARK, 4, 0); flag(128, 6, YELLOW); flag(46, 48, RED); flag(210, 48, RED);
+  },
+  function Statue() {
+    const GOLD = "#ffc421";
+    rect(44, 206, 168, 39, 8, STONE, 6); rect(62, 176, 132, 34, 7, "#c3cbe0", 6); star(128, 226, 13, GOLD);
+    curve(166, 160, 218, 150, 196, 106, GOLD, 13, 5); oval(197, 102, 13, 17, "#e89a10", 5);
+    oval(140, 142, 44, 36, GOLD, 6); for (const x of [104, 132, 162]) rect(x - 11, 140, 22, 40, 10, GOLD, 5);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; oval(102 + Math.cos(a) * 40, 92 + Math.sin(a) * 40, 18, 18, "#e89a10", 5); }
+    oval(102, 92, 40, 40, GOLD, 6); eye(88, 84, 5); eye(116, 84, 5); oval(102, 104, 17, 13, "#ffe58a", 4); poly([[95, 97], [109, 97], [102, 105]], "#a86a38", 3);
+    for (const [x, y, r] of [[42, 70, 13], [214, 52, 11], [186, 34, 7]]) star(x, y, r, "#fff3a0");
+  },
+];
+// A drawing must not reach out of its cell, or the game cuts it off: each one is first drawn
+// aside with room around, measured, and made smaller when it needs to be (feet stay at 245).
+const main = c, FLAT = ["Pond", "Lilies"];
+function extent(draw) {
+  const a = document.createElement("canvas"); a.width = a.height = 512;
+  c = a.getContext("2d", { willReadFrequently: true }); c.lineJoin = "round"; c.lineCap = "round";
+  c.translate(128, 128); draw();
+  const d = c.getImageData(0, 0, 512, 512).data, e = { l: 512, t: 512, r: 0, b: 0 };
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) if (d[(y * 512 + x) * 4 + 3] > 60) {
+    e.l = Math.min(e.l, x - 128); e.r = Math.max(e.r, x - 127); e.t = Math.min(e.t, y - 128); e.b = Math.max(e.b, y - 127);
+  }
+  c = main;
+  return e;
+}
+(L === 4 ? WONDERS : ITEMS).forEach((draw, i) => {
+  const e = extent(draw), flat = FLAT.includes(draw.name), ay = flat ? 128 : 245;
+  const k = Math.min(1, 123 / Math.max(128 - e.l, e.r - 128), (ay - 5) / (ay - e.t), flat ? 123 / (e.b - ay) : 1);
+  const up = Math.max(0, ay + (e.b - ay) * k - 251);
+  c.save(); c.translate((i % 4) * 256, Math.floor(i / 4) * 256); c.beginPath(); c.rect(0, 0, 256, 256); c.clip();
+  c.translate(128, ay - up); c.scale(k, k); c.translate(-128, -ay); draw(); c.restore();
+});
+</script>

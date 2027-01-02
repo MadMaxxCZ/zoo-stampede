@@ -21,7 +21,7 @@ function Robot.game(skill, seed, levels)
 			try += 1
 			local choices = Robot.choose(track, upgrades, stuck, function() return roll() > skill end)
 			local result = Rules.play(track, upgrades, choices, stuck)
-			local pay = Rules.pay(track, result.Percent, upgrades.Money, result.Win, 0, result.Treasures)
+			local pay = Rules.pay(track, result.Percent, upgrades.Money, result.Win, result.Treasures)
 			stuck = if result.Percent > best + 0.05 then 0 else stuck + 1
 			best = math.max(best, result.Percent)
 			money += pay

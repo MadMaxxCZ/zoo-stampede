@@ -49,7 +49,7 @@ Složky v `src/` odpovídají místům ve Studiu. `*.server.lua` je Script, `*.c
 - **V běhu nic nerozhoduje náhoda.** Číslo na zdi je vidět předem. Proto smí hra říct „SO CLOSE!“, a jen když to říká `Rules.close`.
 - **Každý pokus zaplatí a do 10 vteřin od prohry běží další.** Slovo „lost“ ani „failed“ ve hře není.
 - **Zvířatům se nic nestane.** Sednou si s hvězdičkami a při dalším běhu jsou zpátky. Zvíře na ostrově hráč nikdy neztratí.
-- **Po prohře žádná nabídka za Robuxy** a vedle tlačítek s vylepšením taky ne. Síla, peníze ani pokusy se neprodávají.
+- **Po prohře žádná nabídka za Robuxy** a vedle tlačítek s vylepšením taky ne. Síla ani pokusy se neprodávají; peníze jen jako časové x2 v Shopu, za gemy i Robuxy (Max, 2. 1. 2027, `Balance.Boost`).
 - **Cesta je samostatný díl:** jedna tabulka v `Balance.Tracks` a jedna kulisa. Nová cesta nesahá na zbytek hry.
 - **Zvířata jsou jen na klientovi**, bez Humanoidu, nejvýš `Balance.ShownAnimals` najednou. Po každé změně zvířat změřit telefon.
 

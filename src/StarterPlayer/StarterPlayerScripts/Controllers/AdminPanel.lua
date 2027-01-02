@@ -238,8 +238,8 @@ local function build()
 		end
 	end)
 	opener.Name = "Open"
-	opener.AnchorPoint = Vector2.new(0, 0.5)
-	opener.Position = UDim2.new(0, 10, 0.4, 0)
+	-- top left, just under the buttons of Roblox
+	opener.Position = UDim2.fromOffset(10, 4)
 
 	window = make("Frame", { Name = "Window", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(WIDTH, HEIGHT), BackgroundColor3 = rgb(110, 196, 255), Visible = false, Active = true }, gui)

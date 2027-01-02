@@ -106,6 +106,25 @@ end
 
 local WOOD = rgb(184, 115, 58)
 
+-- the START arch over the road: one drawing seen from both sides, its posts drawn
+-- at 68 and 956 px of 1024 and its feet at 500 of 512
+local function startArch(map)
+	local scale = (956 - 68) / (Layout.LaneWidth + 4) -- pixels per stud
+	local arch = decoration(map, "StartArch", Vector3.new(1024 / scale, 512 / scale, 0.05),
+		CFrame.new(0, (500 - 256) / scale, Layout.StartZ), INK)
+	arch.Transparency = 1
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 32
+		gui.LightInfluence = 0
+		gui.MaxDistance = 800
+		Art.lobby("Arch", gui)
+		gui.Parent = arch
+	end
+end
+
 -- the square behind the start line: fences along the line, the start gate and the gardens
 local function lobby(map)
 	local half, road = Layout.LobbyHalf, Layout.LaneWidth / 2
@@ -116,17 +135,14 @@ local function lobby(map)
 		-- nobody walks down the grass: the road is the only way over the line
 		local wall = part(map, "Wall", Vector3.new(long, 30, 1), CFrame.new(x, 15, Layout.StartZ - 1), WOOD)
 		wall.Transparency = 1
-		part(map, "GatePost", Vector3.new(2.5, 16, 2.5), CFrame.new(side * (road + 2), 8, Layout.StartZ), rgb(255, 201, 40))
+		-- the posts of the arch are drawn, these only stop the walker
+		local post = part(map, "GatePost", Vector3.new(2.5, 16, 2.5), CFrame.new(side * (road + 2), 8, Layout.StartZ), INK)
+		post.Transparency = 1
 		for z = 24, Layout.LobbyBack, 36 do
 			tree(map, side * (half + 8), z, 6 + z % 4)
 		end
 	end
-	local beam = part(map, "GateBeam", Vector3.new(Layout.LaneWidth + 7, 3, 2), CFrame.new(0, 17, Layout.StartZ), rgb(255, 201, 40))
-	beam.CanCollide = false
-	local start = signpost(map, Vector3.new(0, 17, Layout.StartZ), Vector2.new(20, 5), "START")
-	start.Parent.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
-	start.Parent.Parent.Transparency = 1
-	start.Parent.Parent.CanCollide = false
+	startArch(map)
 	-- the round square in the middle of the ring of gardens
 	local yard = part(map, "Yard", Vector3.new(0.3, 190, 190), CFrame.new(Layout.Yard + Vector3.new(0, 0.12, 0))
 		* CFrame.Angles(0, 0, math.pi / 2), rgb(236, 203, 140))

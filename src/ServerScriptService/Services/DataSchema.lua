@@ -6,12 +6,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Balance = require(ReplicatedStorage.Shared.Balance)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 
+local PassService = require(script.Parent.PassService)
+
 local DataSchema = {}
+DataSchema.usePasses = PassService.use
 
 DataSchema.STORE = "PlayerData_v1"
--- nothing is paid for yet; who got help from the admin panel stays so after a reset too,
--- to be left out of leaderboards
-DataSchema.keep = { "helped" }
+-- an admin reset keeps what was paid for (so a receipt is never granted twice) and who got
+-- help from the admin panel, to be left out of leaderboards
+DataSchema.keep = { "helped", "purchases" }
 
 function DataSchema.defaults()
 	return {
@@ -24,8 +27,11 @@ function DataSchema.defaults()
 		tries = 0,
 		gems = 0,
 		garden = {}, -- [item id] = level
+		boost = 0, -- seconds of double money left, they run only while in the game
 		saved = {}, -- golden animals, [kind] = best star it was brought home on
 		helped = false, -- the admin panel gave him something
+		purchases = {}, -- [purchase id] = true, what was already granted
+		passOverrides = {}, -- [pass key] = true | false, forced by an admin
 	}
 end
 
@@ -58,6 +64,7 @@ function DataSchema.publish(player, data)
 	player:SetAttribute("Stuck", data.stuck)
 	player:SetAttribute("Gems", data.gems)
 	player:SetAttribute("Garden", Rules.packGarden(data.garden))
+	player:SetAttribute("Boost", data.boost)
 	-- golden animals in the garden with their best star, e.g. "Goat:2,Cow:1"
 	local saved = {}
 	for _, track in Balance.Tracks do

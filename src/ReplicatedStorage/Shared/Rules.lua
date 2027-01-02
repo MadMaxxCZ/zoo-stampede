@@ -21,10 +21,11 @@ end
 
 -- The animals a run starts with: the power of the level, made of the best animals it can buy
 function Rules.startHerd(level)
+	-- counted in hens: StartPower and TradeUp say how many hens an animal is worth
 	local herd, left = {}, math.round(Balance.StartPower * Rules.effect("Herd", level))
 	for i = #Balance.Order, 2, -1 do
 		local animal = Balance.Order[i]
-		local power = Balance.Power[animal]
+		local power = Balance.Power[animal] // Balance.Power[Balance.Order[1]]
 		herd[animal] = 0
 		local keep = power * Balance.TradeUp.Times + Balance.TradeUp.Plus
 		if left >= keep then -- counted at once: a late herd is millions of animals
@@ -36,13 +37,18 @@ function Rules.startHerd(level)
 	return herd
 end
 
--- `strength` = what every animal's power is multiplied by (horns, quiet help)
+-- The power of one animal; `strength` = what it is multiplied by (horns, cake, quiet help).
+-- Always a whole number, so that the numbers on the screen add up
+function Rules.unit(animal, strength)
+	return math.floor(Balance.Power[animal] * strength + 1e-6)
+end
+
 function Rules.power(herd, strength)
 	local sum = 0
 	for _, animal in Balance.Order do
-		sum += herd[animal] * Balance.Power[animal]
+		sum += herd[animal] * Rules.unit(animal, strength)
 	end
-	return sum * strength
+	return sum
 end
 
 function Rules.count(herd)
@@ -68,12 +74,12 @@ end
 
 -- The power { Animal, Count } adds to a herd: what its gate or cage shows
 function Rules.joinPower(what, strength)
-	return what.Count * Balance.Power[what.Animal] * strength
+	return what.Count * Rules.unit(what.Animal, strength)
 end
 
--- By how much the shown (rounded down) power grows, so that the numbers on the screen add up
-function Rules.shownGain(before, added)
-	return math.floor(before + added + 1e-6) - math.floor(before + 1e-6)
+-- One animal with the horns of `level`, as the table of animals writes it
+function Rules.animalPower(animal, level)
+	return Rules.formatPower(Rules.unit(animal, Rules.effect("Horns", level)))
 end
 
 -- Monkey magic: everybody one kind up, strongest first so that nobody moves twice
@@ -160,7 +166,7 @@ end
 function Rules.ram(run, track, hard, most)
 	for _, animal in Balance.Order do
 		if run.Herd[animal] >= 1 then
-			local one = Balance.Power[animal] * run.Strength
+			local one = Rules.unit(animal, run.Strength)
 			local count = math.max(1, math.min(math.floor(most), math.floor(run.Herd[animal]), math.ceil(hard / one - 1e-9)))
 			run.Herd[animal] -= count
 			local left = hard - count * one
@@ -169,7 +175,7 @@ function Rules.ram(run, track, hard, most)
 	end
 	if run.Special then
 		run.Special = false
-		local left = hard - Balance.Power[track.Special] * run.Strength
+		local left = hard - Rules.unit(track.Special, run.Strength)
 		return track.Special, 1, if left <= hard * 1e-9 then 0 else left
 	end
 	return nil, 0, hard
@@ -265,8 +271,9 @@ end
 
 -- The garden ---------------------------------------------------------------------------
 -- What a new win is worth in gems; `special` = the golden animal came along
-function Rules.gems(special)
-	return Balance.Stars.Gems + (if special then Balance.Stars.SpecialGems else 0)
+function Rules.gems(special, doubled)
+	local gems = Balance.Stars.Gems + (if special then Balance.Stars.SpecialGems else 0)
+	return gems * (if doubled then Balance.DoubleGems.Times else 1)
 end
 
 -- { [item id] = level } from and to the text the server publishes
@@ -277,6 +284,11 @@ function Rules.packGarden(owned)
 			if owned[item.Id] then
 				table.insert(list, item.Id .. ":" .. owned[item.Id])
 			end
+		end
+	end
+	for _, wonder in Balance.Wonders do
+		if owned[wonder.Id] then
+			table.insert(list, wonder.Id .. ":" .. owned[wonder.Id])
 		end
 	end
 	return table.concat(list, ",")
@@ -307,6 +319,11 @@ end
 -- What the next level of an item costs; nil = it cannot be bought (unknown, closed, done,
 -- or something it stands on is missing)
 function Rules.gardenPrice(owned, id)
+	for _, wonder in Balance.Wonders do
+		if wonder.Id == id then
+			return if owned[id] then nil else wonder.Price
+		end
+	end
 	for number, part in Balance.Garden.Parts do
 		for _, item in part.Items do
 			if item.Id == id then
@@ -318,24 +335,6 @@ function Rules.gardenPrice(owned, id)
 		end
 	end
 	return nil
-end
-
--- More money for a finished part: once when it has everything, once when all is at the top
-function Rules.gardenBonus(owned)
-	local bonus = 0
-	for _, part in Balance.Garden.Parts do
-		local least = math.huge
-		for _, item in part.Items do
-			least = math.min(least, owned[item.Id] or 0)
-		end
-		if least >= 1 then
-			bonus += Balance.Garden.Bonus
-		end
-		if least >= #part.Prices then
-			bonus += Balance.Garden.Bonus
-		end
-	end
-	return bonus
 end
 
 -- One run -------------------------------------------------------------------------
@@ -451,9 +450,9 @@ function Rules.best(track, upgrades, stuck, wrong)
 	local function lose(hard) -- the weakest first
 		for _, animal in Balance.Order do
 			if herd[animal] >= 1 and hard > 1e-9 then
-				local count = math.min(math.floor(herd[animal]), math.ceil(hard / (Balance.Power[animal] * strength) - 1e-9))
+				local count = math.min(math.floor(herd[animal]), math.ceil(hard / Rules.unit(animal, strength) - 1e-9))
 				herd[animal] -= count
-				hard -= count * Balance.Power[animal] * strength
+				hard -= count * Rules.unit(animal, strength)
 			end
 		end
 		return hard <= 1e-9
@@ -493,7 +492,7 @@ function Rules.best(track, upgrades, stuck, wrong)
 				choices[i] = power > event.Cage * 3
 			else
 				choices[i] = power > event.Cage * 1.05
-					and event.Inside.Count * Balance.Power[event.Inside.Animal] * strength > event.Cage
+					and Rules.joinPower(event.Inside, strength) > event.Cage
 			end
 			if choices[i] then
 				lose(event.Cage)
@@ -543,12 +542,12 @@ end
 
 -- Money ---------------------------------------------------------------------------
 
-function Rules.pay(track, percent, moneyLevel, win, bonus, treasures)
+function Rules.pay(track, percent, moneyLevel, win, treasures)
 	local pay = Balance.Pay
 	local share = pay.Base + pay.Far * (percent / 100) ^ pay.Curve
-	local times = Rules.effect("Money", moneyLevel) * (1 + (bonus or 0)) * (if win then pay.Win else 1)
+	local times = Rules.effect("Money", moneyLevel) * (if win then pay.Win else 1)
 	local found = (treasures or 0)
-		* math.round(track.Pay * Balance.Treasure.Pay * Rules.effect("Money", moneyLevel) * (1 + (bonus or 0)))
+		* math.round(track.Pay * Balance.Treasure.Pay * Rules.effect("Money", moneyLevel))
 	return math.round(track.Pay * share * times) + found
 end
 
@@ -568,8 +567,8 @@ end
 
 -- What the money of a run is for: a list of { Kind, Amount, Walls } that adds up to Rules.pay.
 -- Kinds: "Walls" (the way up to the last wall smashed) or "Try" (no wall yet), "Distance"
--- (the rest of the way), "Money" (the sign), "Garden", "Win", "Treasure". Empty rows are left out.
-function Rules.receipt(track, percent, moneyLevel, win, bonus, treasures)
+-- (the rest of the way), "Money" (the sign), "Win", "Treasure". Empty rows are left out.
+function Rules.receipt(track, percent, moneyLevel, win, treasures)
 	local walls, last = 0, 0
 	for _, event in track.Events do
 		if event.Wall and (win or event.At < percent) then
@@ -584,17 +583,26 @@ function Rules.receipt(track, percent, moneyLevel, win, bonus, treasures)
 	for _, row in {
 		{ Kind = "Distance", Amount = way - first },
 		{ Kind = "Money", Amount = signed - way },
-		{ Kind = "Garden", Amount = Rules.pay(track, percent, moneyLevel, false, bonus) - signed },
-		{ Kind = "Win", Amount = Rules.pay(track, percent, moneyLevel, win, bonus)
-			- Rules.pay(track, percent, moneyLevel, false, bonus) },
-		{ Kind = "Treasure", Amount = Rules.pay(track, percent, moneyLevel, win, bonus, treasures)
-			- Rules.pay(track, percent, moneyLevel, win, bonus) },
+		{ Kind = "Win", Amount = Rules.pay(track, percent, moneyLevel, win) - signed },
+		{ Kind = "Treasure", Amount = Rules.pay(track, percent, moneyLevel, win, treasures)
+			- Rules.pay(track, percent, moneyLevel, win) },
 	} do
 		if row.Amount > 0 then
 			table.insert(rows, row)
 		end
 	end
 	return rows
+end
+
+-- What the money of a run is multiplied by when it starts with `seconds` of boost left
+function Rules.boost(seconds)
+	return if (seconds or 0) > 0 then Balance.Boost.Money else 1
+end
+
+-- The time left as the screen writes it: "14:59", "23:59:59"
+function Rules.clock(seconds)
+	local h, m, s = seconds // 3600, seconds // 60 % 60, seconds % 60
+	return if h > 0 then string.format("%d:%02d:%02d", h, m, s) else string.format("%d:%02d", m, s)
 end
 
 -- "SO CLOSE!" may be said only when this is true: strength decided, nothing was drawn

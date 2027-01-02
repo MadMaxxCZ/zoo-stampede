@@ -13,8 +13,6 @@ local Signs = {}
 local rgb = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
 local YELLOW = rgb(255, 232, 70)
-local WOOD = rgb(196, 126, 62)
-local RAYS = "rbxassetid://128297489846041"
 
 local folder
 local signs = {} -- [kind] = { board, change, price, button, level, arrow, pad, upgrade }
@@ -56,11 +54,11 @@ local function part(size, at, color, name)
 		Size = size, Position = at, Color = color, Material = Enum.Material.SmoothPlastic }, folder)
 end
 
-local function label(parent, y, height, text, color)
+local function label(parent, y, height, text, color, ink)
 	local l = make("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.05, y),
 		Size = UDim2.fromScale(0.9, height), Font = Enum.Font.FredokaOne, TextScaled = true,
 		TextColor3 = color or WHITE, Text = text, ZIndex = 3 }, parent)
-	make("UIStroke", { Color = Art.Ink, Thickness = 4 }, l)
+	make("UIStroke", { Color = Art.Ink, Thickness = ink or 4 }, l)
 	return l
 end
 
@@ -69,16 +67,12 @@ local function round(parent, radius, stroke)
 	make("UIStroke", { Color = Art.Ink, Thickness = stroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
 end
 
-local function face(board, upgrade)
-	local gui = make("SurfaceGui", { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-		PixelsPerStud = 40, LightInfluence = 0 }, board)
-	local back = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, ClipsDescendants = true }, gui)
-	round(back, 26, 8)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(upgrade.light, upgrade.dark) }, back)
-	make("ImageLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36),
-		Size = UDim2.fromOffset(620, 620), Image = RAYS, ImageTransparency = 0.45 }, back)
-	label(back, 0.02, 0.15, upgrade.title, YELLOW)
-	local props = { BackgroundTransparency = 1, Position = UDim2.fromScale(0.06, 0.16), Size = UDim2.fromScale(0.88, 0.34),
+-- the stand is a drawing (Art.lobby), this writes on it; the window on the screen (Hud)
+-- draws the same one, k = how big beside the stand in the lobby
+function Signs.draw(back, upgrade, k)
+	Art.lobby(upgrade.kind, back)
+	label(back, 0.022, 0.115, upgrade.title, nil, 4 * k)
+	local props = { BackgroundTransparency = 1, Position = UDim2.fromScale(0.16, 0.275), Size = UDim2.fromScale(0.68, 0.29),
 		ZIndex = 2 }
 	if upgrade.animal then
 		Art.picture(upgrade.animal, back, props)
@@ -86,27 +80,32 @@ local function face(board, upgrade)
 		props.Image, props.ScaleType = upgrade.picture, Enum.ScaleType.Fit
 		make("ImageLabel", props, back)
 	end
-	local level = label(back, 0.49, 0.08, "")
-	local change = label(back, 0.575, 0.22, "", YELLOW)
-	local button = make("Frame", { Position = UDim2.fromScale(0.05, 0.81), Size = UDim2.fromScale(0.9, 0.16),
+	local level = label(back, 0.575, 0.065, "", nil, 4 * k)
+	local change = label(back, 0.65, 0.155, "", YELLOW, 4 * k)
+	local button = make("Frame", { Position = UDim2.fromScale(0.15, 0.815), Size = UDim2.fromScale(0.7, 0.11),
 		BackgroundColor3 = WHITE, ZIndex = 2 }, back)
-	round(button, 20, 6)
-	local price = label(button, 0.08, 0.84, "")
+	round(button, 26 * k, 6 * k)
+	local price = label(button, 0.08, 0.84, "", nil, 4 * k)
 	return change, price, button, level
 end
+
+local function face(board, upgrade)
+	local gui = make("SurfaceGui", { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 43, LightInfluence = 0, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, board)
+	local back = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
+	return Signs.draw(back, upgrade, 1)
+end
+
+-- the window on the screen offers the same three (Hud)
+Signs.Upgrades = UPGRADES
 
 -- walk up and press E, or click / tap the stand from anywhere
 local function build(upgrade, onBuy)
 	local at = Layout.Signs[upgrade.kind]
-	part(Vector3.new(8.3, 12.8, 0.6), at + Vector3.new(0, 7.2, -0.5), Art.Ink)
-	local board = part(Vector3.new(7.5, 12, 0.8), at + Vector3.new(0, 7.2, 0), upgrade.dark, upgrade.kind)
-	for _, x in { -4.1, 4.1 } do
-		part(Vector3.new(0.9, 14.6, 1.4), at + Vector3.new(x, 7.3, -0.2), WOOD)
-		part(Vector3.new(1.4, 1.4, 1.8), at + Vector3.new(x, 15, -0.2), YELLOW).Shape = Enum.PartType.Ball
-	end
-	part(Vector3.new(9.4, 1.1, 2), at + Vector3.new(0, 14, -0.1), WOOD)
-	part(Vector3.new(8.8, 0.8, 4.5), at + Vector3.new(0, 0.4, 1), rgb(216, 222, 232))
-	local pad = part(Vector3.new(7, 0.2, 3.4), at + Vector3.new(0, 0.9, 1.4), YELLOW)
+	-- the part only carries the drawing and takes the clicks
+	local board = part(Vector3.new(7.97, 12, 0.2), at + Vector3.new(0, 6, 0), upgrade.dark, upgrade.kind)
+	board.Transparency = 1
+	local pad = part(Vector3.new(6, 0.2, 2.6), at + Vector3.new(0, 0.3, 1.6), YELLOW)
 	pad.Material = Enum.Material.Neon
 
 	local arrow = make("BillboardGui", { Size = UDim2.fromScale(7, 3.4), StudsOffsetWorldSpace = Vector3.new(0, 10, 0),

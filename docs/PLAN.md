@@ -123,7 +123,7 @@ Styl jako ve zkoušce: kulatá, nafouklá, tmavý obrys, velké oči. Jedno zví
 
 ## Ostrov
 
-- Ostrov je hráčův pozemek hned vedle startu. **Je na něm vidět, co všechno dovedl**, a stádo na něj po výhře přeběhne po mostě.
+- Ostrov je hráčův pozemek hned vedle startu. **Je na něm vidět, co všechno dovedl**, a stádo na něj po výhře přeběhne po mostě. V zahrádce do ní vběhnou jen ti, kdo v ní zůstanou: zlaté zvíře a startovní stádo (Max, 2. 1. 2027).
 - Každé zlaté zvíře tam žije napořád a vydělává. Výchozí odhad: 40 % základní výplaty své cesty za minutu a mimo hru desetina, nejvýš za 8 hodin. Robot s ním nepočítá.
 - **Každé zvíře na ostrově přidá navždy 2 % síly stádu** (návrh). Tak má i první koza po měsíci cenu a do nového světa si hráč něco nese.
 - Ostrov roste: pláž, výběh, jezírko, džungle. Přibývají místa a kulisa, ne okna.
@@ -195,10 +195,11 @@ Sám si hráč užije všechno kromě soboty, a tu dá i pár lidí: číslo se 
 | Duhová stopa za stádem (99 R$) | 30 Kč / 1,30 USD | 6 Kč / 0,27 USD |
 | Vzhled ostrova: sníh, bonbony, vesmír (149 R$) | 45 Kč / 1,95 USD | 9 Kč / 0,40 USD |
 | VIP: zlatá cedule, tráva, jméno (199 R$) | 60 Kč / 2,61 USD | 12 Kč / 0,53 USD |
+| Gemy na zahrádku: 50 / 150 / 500 (49 / 129 / 399 R$) | 15 / 39 / 120 Kč | 3 / 8 / 24 Kč |
 
 Přepočet podle `rules/robuxy.md` ve forge: 100 R$ je asi 30 Kč / 1,31 USD, nám zůstane asi 6 Kč / 0,27 USD.
 
-Obchod se ukáže až po první výhře a jen na ostrově. Na kartě po pokusu, u cedulí a během běhu nikdy: Last Warzone tam nabídku má, a přesně to nechceme.
+Shop se otevírá tlačítkem `SHOP` nebo klikem na gemy v lobby, záložka s gemy za Robuxy až po první výhře (Max, 1. 1. 2027). Zahrádka nedává žádný bonus k penězům. Od 2. 1. 2027 (Max) se v Shopu prodává x2 peníze na 15 min / 1 h / 24 h hraní za gemy (30 / 80 / 300) nebo Robuxy (29 / 69 / 249), takže i gemy za Robuxy vedou k penězům. Na farmě přibylo 5 atrakcí (250 až 1000 gemů), balíčků gemů je 5 (přibylo 1200 za 799 R$ a 3000 za 1699 R$). Trvalý gamepass „x2 Gems“ za 299 R$ dává dvojnásobek gemů za výhru. Na kartě po pokusu, u cedulí a během běhu nikdy: Last Warzone tam nabídku má, a přesně to nechceme.
 
 ## Jak to postavit
 

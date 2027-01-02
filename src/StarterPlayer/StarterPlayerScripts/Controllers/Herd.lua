@@ -36,11 +36,17 @@ function Herd.ground(kind)
 end
 
 -- The herd -------------------------------------------------------------------------
+-- in the running herd the big kinds are drawn smaller than in cages and in the garden
+local function running_size(kind)
+	return Art.Size.Hen + (Art.Size[kind] - Art.Size.Hen) * Balance.HerdLook.Grow
+end
+
 local function animal(kind, golden, at)
-	local part = Herd.model(kind, golden)
-	part.CFrame = CFrame.new(at.X, Herd.ground(kind), at.Z)
+	local size = running_size(kind)
+	local part = Herd.model(kind, golden, size)
+	part.CFrame = CFrame.new(at.X, size * Art.Feet, at.Z)
 	part.Parent = folder
-	return { kind = kind, golden = golden, part = part, picture = part.Art.Picture, size = Art.Size[kind],
+	return { kind = kind, golden = golden, part = part, picture = part.Art.Picture, size = size,
 		pos = Vector3.new(at.X, 0, at.Z), phase = math.random() * 6 }
 end
 
@@ -61,12 +67,14 @@ local function arrange()
 	-- big animals need more room, or the herd is one lump
 	local spread = math.min(1, (0.34 + count / 60) * math.max(1, wide / 4))
 	for i, a in running do
-		a.part.Art.Size = UDim2.fromScale(Art.Size[a.kind] * big, Art.Size[a.kind] * big)
-		a.size = Art.Size[a.kind] * big
+		-- the farther ahead, the smaller; the golden one stays big, it is what is saved
+		local far = if a.golden then 1 else 1 - (1 - Balance.HerdLook.Far) * (1 - i / count)
+		a.size = running_size(a.kind) * far * big
+		a.part.Art.Size = UDim2.fromScale(a.size, a.size)
 		local r = math.sqrt((i - 0.4) / count)
 		local angle = i * 2.4
 		a.x = math.cos(angle) * r * 9 * spread
-		a.back = (i - 1) / count * 9 * spread + math.sin(angle) * 1.2
+		a.back = (i - 1) / count * Balance.HerdLook.Depth * spread + math.sin(angle) * 1.2
 	end
 end
 
@@ -74,7 +82,7 @@ end
 function Herd.sync(counts, golden)
 	local test = workspace:GetAttribute("HerdTest")
 	if test and test > 0 then
-		counts = { Hen = 0, Goat = 0, Cow = 0, Rhino = 0, Elephant = test }
+		counts = { Hen = 0, Goat = 0, Cow = 0, Lion = 0, Tiger = 0, Rhino = 0, Elephant = test }
 	end
 	local room = Balance.ShownAnimals
 	local want = {}
@@ -254,7 +262,7 @@ function Herd.update(dt, now, at, moving, away)
 		a.pos += step * (if a.goal then math.min(1, dt * 2.2) else follow)
 		local wave = math.sin(now * 9 + a.phase)
 		local up = math.abs(wave)
-		place(a, Herd.ground(a.kind) * big, up * a.size * (if moving then 0.11 else 0.02) + lifted, wave * (if moving then 3 else 1),
+		place(a, a.size * Art.Feet, up * a.size * (if moving then 0.11 else 0.02) + lifted, wave * (if moving then 3 else 1),
 			moving and wave > 0, if moving then (1 - up) * 0.06 else wave * 0.012,
 			away or (a.goal ~= nil and step.Magnitude > 1))
 	end
@@ -262,7 +270,7 @@ function Herd.update(dt, now, at, moving, away)
 	for i = #flying, 1, -1 do
 		local a = flying[i]
 		a.t += dt
-		local ground = Herd.ground(a.kind)
+		local ground = a.size * Art.Feet
 		if a.t < CHARGE then
 			a.pos = a.from:Lerp(a.hit, a.t / CHARGE)
 			place(a, ground + 1, 0, 0, false, 0, true)

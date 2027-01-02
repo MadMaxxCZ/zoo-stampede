@@ -63,6 +63,10 @@ local function stand(item)
 	make("UIStroke", { Color = Art.Ink, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
 	local name = text(button, 0.04, 0.44, item.Name)
 	local price = text(button, 0.5, 0.46, "")
+	price.Position, price.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.45, 0.46)
+	price.TextXAlignment = Enum.TextXAlignment.Left
+	make("ImageLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.48, 0.48),
+		Size = UDim2.fromScale(0.25, 0.5), Image = Art.Gem, ScaleType = Enum.ScaleType.Fit }, button)
 	button.Activated:Connect(function()
 		onBuy(item.Id)
 	end)
@@ -97,7 +101,7 @@ function GardenShop.update(walking)
 		if price then
 			local level = owned[id] or 0
 			one.name.Text = if level > 0 then `{one.item.Name} {level + 1}` else one.item.Name
-			one.price.Text = `💎 {price}`
+			one.price.Text = tostring(price)
 			one.button.BackgroundColor3 = if gems >= price then GREEN else GREY
 		end
 	end

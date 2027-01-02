@@ -136,6 +136,11 @@ local function furnish(player, parts, level, message)
 			end
 		end
 	end
+	if parts == #Balance.Garden.Parts then
+		for _, wonder in Balance.Wonders do
+			data.garden[wonder.Id] = 1
+		end
+	end
 	return done(player, message)
 end
 

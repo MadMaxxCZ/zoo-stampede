@@ -2,12 +2,12 @@
 -- cells of 256 px, four in a row. Everything in the game that is drawn comes from here.
 local Art = {}
 
-Art.Atlas = "rbxassetid://105600781686679"
+Art.Atlas = "rbxassetid://122971517695909"
 -- the same cells with the other leg forward (assets/ui/atlas_step.png)
-Art.AtlasStep = "rbxassetid://116798145744930"
+Art.AtlasStep = "rbxassetid://114248443280047"
 -- the animals seen from behind, for running away from the player (atlas_back*.png)
-Art.AtlasBack = "rbxassetid://79448856397954"
-Art.AtlasBackStep = "rbxassetid://100043062420101"
+Art.AtlasBack = "rbxassetid://80542683075577"
+Art.AtlasBackStep = "rbxassetid://88467299066988"
 Art.Ink = Color3.fromRGB(29, 36, 51)
 local CELL = 256
 -- a few drawings touch the edge of their cell and would show as a line in the next one
@@ -15,7 +15,7 @@ local INSET = 4
 Art.Crop = CELL - 2 * INSET
 
 -- the money bag on the upgrade card, a picture of its own (assets/ui/money.png, tools/money.html)
-Art.Money = "rbxassetid://76906649667680"
+Art.Money = "rbxassetid://115772959654632"
 
 local INDEX = {
 	Hen = 0, Goat = 1, Cow = 2, Rhino = 3, Elephant = 4,
@@ -30,19 +30,24 @@ local SHEETS = {
 	idle = Art.Atlas, step = Art.AtlasStep, back = Art.AtlasBack, backStep = Art.AtlasBackStep,
 }
 local PET_SHEETS = {
-	idle = "rbxassetid://119193129293790", step = "rbxassetid://117103042695031",
-	back = "rbxassetid://117649859022000", backStep = "rbxassetid://86362305192368",
+	idle = "rbxassetid://124108618683698", step = "rbxassetid://83760815045860",
+	back = "rbxassetid://115099752584471", backStep = "rbxassetid://131066124330621",
 }
-local isPet = {} -- [key in the drawings]
+local inPetSheet = {} -- [key in the drawings]
 for i, pet in PETS do
 	INDEX[pet .. "Gold"] = i - 1
-	isPet[pet .. "Gold"] = true
-	isPet[pet] = true
+	inPetSheet[pet .. "Gold"] = true
+	inPetSheet[pet] = true
+end
+-- the lion and the tiger are in the same picture, the one of the herd has no cell left
+for i, key in { "Lion", "Tiger", "LionGold", "TigerGold" } do
+	INDEX[key] = #PETS + i - 1
+	inPetSheet[key] = true
 end
 
 -- the picture an animal of `kind` is drawn from; `away` = seen from behind
 function Art.atlas(kind, step, away)
-	local sheets = if isPet[kind] then PET_SHEETS else SHEETS
+	local sheets = if inPetSheet[kind] then PET_SHEETS else SHEETS
 	return if away
 		then (if step then sheets.backStep else sheets.back)
 		else (if step then sheets.step else sheets.idle)
@@ -60,14 +65,14 @@ function Art.animalSheets()
 end
 
 -- side of the square drawing in studs; the drawing itself fills only a part of it
-Art.Size = { Hen = 4.2, Goat = 5.4, Cow = 7.5, Rhino = 10, Elephant = 12.6, Kid = 6.2,
+Art.Size = { Hen = 4.2, Goat = 5.4, Cow = 7.5, Lion = 8, Tiger = 8.5, Rhino = 10, Elephant = 10, Kid = 6.2,
 	Monkey = 6, BabyRex = 8.5, Camel = 9, Octopus = 8, Penguin = 7, Puppy = 6, Alien = 6 }
 
 -- how high above the ground the middle of the square is, so that the feet touch it
 Art.Feet = 0.43
 
 -- the drawings of the gardens (assets/ui/garden.png, tools/garden.html): x, y, wide, high
-Art.GardenAtlas = "rbxassetid://90078042972930"
+Art.GardenAtlas = "rbxassetid://105005032682268"
 local GARDEN = {
 	Barn = { 0, 0, 512, 512 }, Pond = { 512, 0, 512, 512 }, Fence = { 0, 512, 512, 256 },
 	Gate = { 512, 512, 512, 320 }, Hay = { 0, 768, 256, 256 }, Bush = { 256, 768, 256, 256 },
@@ -145,6 +150,61 @@ function Art.sprite(key, size, shadow, toward)
 	Art.picture(key, board, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 2 })
 	board.Parent = part
 	return part
+end
+
+-- a drawing cut out of a bigger picture: rect = { x, y, wide, high } in its pixels
+local function cut(image, rect, parent, props)
+	local label = Instance.new("ImageLabel")
+	label.Name = "Picture"
+	label.BackgroundTransparency = 1
+	label.Image = image
+	label.ImageRectOffset = Vector2.new(rect[1], rect[2])
+	label.ImageRectSize = Vector2.new(rect[3], rect[4])
+	label.Size = UDim2.fromScale(1, 1)
+	for name, value in props or {} do
+		label[name] = value
+	end
+	label.Parent = parent
+	return label
+end
+
+Art.Gem = "rbxassetid://102024978865233"
+
+-- the pictures of the roads on their cards (assets/ui/roads.png, tools/roads.html): cells of
+-- 256 px, four in a row, in the order of Balance.Tracks
+Art.Roads = "rbxassetid://138888847276873"
+
+
+-- the board of the animals (assets/ui/board.png, tools/lobby.html?board)
+Art.Board = "rbxassetid://88905382779675"
+-- the strong arm beside the power of the herd (assets/ui/power.png, tools/lobby.html?arm)
+Art.PowerArm = "rbxassetid://98023591884355"
+
+-- the START arch and the three upgrade stands (assets/ui/lobby.png, tools/lobby.html)
+Art.LobbyAtlas = "rbxassetid://82694215029366"
+local LOBBY = {
+	Arch = { 0, 0, 1024, 512 }, Herd = { 0, 512, 340, 512 }, Horns = { 340, 512, 340, 512 },
+	Money = { 680, 512, 340, 512 },
+}
+
+function Art.lobby(key, parent, props)
+	return cut(Art.LobbyAtlas, LOBBY[key], parent, props)
+end
+
+-- the things of the gardens, a picture for every level (assets/ui/items_*.png,
+-- tools/items.html): cells of 256 px, four in a row, in this order
+local ITEM_SHEETS = { "rbxassetid://70550864444569", "rbxassetid://94149584420023", "rbxassetid://124532439990750" }
+local ITEMS = { "FlowerBed", "AppleTree", "HayPile", "Bench", "Lantern", "Swing", "BirdHouse", "Barn",
+	"Pond", "DuckHouse", "Bridge", "Boat", "Lilies", "FrogRock", "Slide", "Fountain" }
+
+-- the five wonders (assets/ui/items_4.png, tools/items.html?l=4), one picture each
+local WONDER_SHEET = "rbxassetid://73210048046558"
+local WONDERS = { "Rainbow", "Train", "Wheel", "Castle", "Statue" }
+
+function Art.item(id, level, parent, props)
+	local wonder = table.find(WONDERS, id)
+	local index = (wonder or table.find(ITEMS, id)) - 1
+	return cut(if wonder then WONDER_SHEET else ITEM_SHEETS[level], { index % 4 * CELL + 2, index // 4 * CELL + 2, CELL - 4, CELL - 4 }, parent, props)
 end
 
 -- the drawings beside the way (assets/ui/scenery_*.png, tools/scenery.html): four of 512 px

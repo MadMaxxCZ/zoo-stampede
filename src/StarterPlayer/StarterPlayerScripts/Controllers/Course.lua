@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Art = require(ReplicatedStorage.Shared.Art)
+local Balance = require(ReplicatedStorage.Shared.Balance)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Looks = require(ReplicatedStorage.Shared.Looks)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -20,7 +21,7 @@ local WHITE = Color3.new(1, 1, 1)
 local GREEN = Color3.fromRGB(156, 240, 79)
 local RED = Color3.fromRGB(255, 138, 120)
 local GOLD = Color3.fromRGB(255, 201, 40)
-local NAMES = { Hen = "HENS", Goat = "GOATS", Cow = "COWS", Rhino = "RHINOS", Elephant = "ELEPHANTS" }
+local NAMES = { Hen = "HENS", Goat = "GOATS", Cow = "COWS", Lion = "LIONS", Tiger = "TIGERS", Rhino = "RHINOS", Elephant = "ELEPHANTS" }
 
 local folder
 local things = {} -- [event index] = { model, number, hard }
@@ -268,14 +269,27 @@ local function crater(model, event, z)
 	overhead(model, other, 10, z + 8, "JUMP! ▲", GREEN)
 end
 
--- The crane with its crate, and the magic cake
+-- The crane with its crate, and the magic cake: arrows lead to it and the words in front
+-- of it say what it gives
 local function gift(model, event, z)
 	local cake = event.Cake == true
-	local x = mat(model, event.Side, z + 8, 30, if cake then Color3.fromRGB(255, 130, 200) else GOLD)
+	local color = if cake then Color3.fromRGB(255, 130, 200) else GREEN
+	local x = laneX + event.Side * Layout.LaneWidth / 4
+	for arrow = 1, 3 do
+		local tip = Vector3.new(x, 0.6, z + arrow * 7)
+		for _, side in { -1, 1 } do
+			local tail = tip + Vector3.new(side * 4.5, 0, 3.5)
+			local bar = part(model, Vector3.new(1.6, 0.1, (tail - tip).Magnitude), (tip + tail) / 2, color)
+			bar.CFrame = CFrame.lookAt(bar.Position, tip)
+		end
+	end
 	local body = Art.standing(if cake then "Cupcake" else "Crane", if cake then 10 else 17)
 	body.Position += Vector3.new(x, 0, z - 1)
 	body.Parent = model
-	overhead(model, x, if cake then 13 else 20, z, if cake then "MAGIC CAKE!" else "CRANE!", GOLD)
+	local post = part(model, Vector3.new(1, 1, 1), Vector3.new(x, 7, z + 3), color)
+	post.Transparency = 1
+	sign(post, if cake then `x{Balance.Cake.Strength} POWER`
+		else `+{math.floor(Balance.Crane.Share * 100 + 0.5)}% HERD`, color, Vector2.new(17, 4.8))
 	return body
 end
 
@@ -474,7 +488,7 @@ end
 -- Green numbers are within reach of this power; gates and cages are counted with this strength
 function Course.colour(power, strength)
 	for _, one in gains do
-		one.label.Text = "+" .. Rules.format(Rules.shownGain(power, Rules.joinPower(one.what, strength)))
+		one.label.Text = "+" .. Rules.format(Rules.joinPower(one.what, strength))
 	end
 	for _, thing in things do
 		for _, one in thing.halves or { thing } do

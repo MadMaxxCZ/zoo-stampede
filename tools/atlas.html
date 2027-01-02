@@ -46,6 +46,13 @@ function leg(col, foot, x, top, w, up) {
 }
 const sway = F ? 1 : -1;
 
+// short dark marks, each [x1, y1, x2, y2]
+const stripes = (col, list, w) => { for (const [x1, y1, x2, y2] of list) stroke(col, w, () => { c.moveTo(x1, y1); c.lineTo(x2, y2); }, false); };
+function maneRing(col) {
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; oval(col, 64 + Math.cos(a) * 31, 45 + Math.sin(a) * 28, 12, 12); }
+  oval(col, 64, 45, 35, 32, 0, 0);
+}
+
 const GOLD = "#ffc421";
 const LOOK = {
   hen(g) {
@@ -107,6 +114,42 @@ const LOOK = {
     oval(spot, 113 + sway * 4, 93, 5.5, 7.5, -sway * 0.3);
     shine(47, 27, 6, 3.4); shine(38, 88, 5, 9, 0.5, 0.35);
   },
+  // the mane makes the lion: a wide ring of tufts, seen from the front and from behind
+  lion(g) {
+    const fur = g ? GOLD : "#ffc766", mane = g ? "#e8930a" : "#c8641e", light = g ? "#ffe9a8" : "#fff0cc", paw = g ? "#d99a00" : "#e0a04a";
+    leg(fur, paw, 44, 84, 17, F === 1); leg(fur, paw, 84, 84, 17, F === 0);
+    stroke(fur, 6, () => { c.moveTo(94, 82); c.bezierCurveTo(116, 88, 120 + sway * 3, 70, 112 + sway * 3, 60); });
+    oval(mane, 112 + sway * 3, 57, 6.5, 8.5, 0.4);
+    oval(fur, 64, 82, 30, 24);
+    maneRing(mane);
+    for (const s of [-1, 1]) { oval(fur, 64 + s * 24, 20, 10, 10); flat(mix(mane, 0.35), 64 + s * 24, 21, 5, 5); }
+    oval(fur, 64, 45, 27, 26);
+    oval(light, 64, 58, 17, 12, 0, 3);
+    shape("#7a3b2e", 64, 52, 7, () => { c.moveTo(57, 51); c.quadraticCurveTo(64, 47, 71, 51); c.quadraticCurveTo(67, 58, 64, 58); c.quadraticCurveTo(61, 58, 57, 51); c.closePath(); }, 2.6);
+    stroke(INK, 2.2, () => { c.moveTo(64, 58); c.lineTo(64, 62); c.moveTo(56, 63); c.quadraticCurveTo(60, 67, 64, 62); c.quadraticCurveTo(68, 67, 72, 63); }, false);
+    for (const s of [-1, 1]) for (const k of [0, 1]) flat(mix(paw, -0.4), 64 + s * (9 + k * 4), 58 + k * 2, 1.2, 1.2);
+    eyes(64, 39, 11, 6.6);
+    blush(64, 51, 21);
+    shine(50, 27, 6, 3.4);
+  },
+  tiger(g) {
+    const fur = g ? GOLD : "#ff9526", line = g ? "#c47f00" : "#33231f", light = g ? "#fff0b8" : "#fff6e6", paw = g ? "#d99a00" : "#fff6e6";
+    stroke(fur, 8, () => { c.moveTo(92, 84); c.bezierCurveTo(118, 90, 122 + sway * 3, 68, 110 + sway * 3, 54); });
+    stripes(line, [[108, 82, 113, 89], [116 + sway * 2, 70, 123 + sway * 2, 73], [112 + sway * 3, 59, 119 + sway * 3, 55]], 3.4);
+    leg(fur, paw, 44, 84, 17, F === 1); leg(fur, paw, 84, 84, 17, F === 0);
+    oval(fur, 64, 80, 31, 26);
+    flat(light, 64, 86, 16, 18);
+    stripes(line, [[35, 72, 46, 76], [35, 84, 47, 86], [93, 72, 82, 76], [93, 84, 81, 86]], 4.4);
+    for (const s of [-1, 1]) { oval(fur, 64 + s * 24, 20, 11.5, 11.5); flat(light, 64 + s * 24, 21, 5.5, 5.5); }
+    oval(fur, 64, 42, 30, 27);
+    for (const s of [-1, 1]) { flat(light, 64 + s * 11, 31, 8, 7); flat(light, 64 + s * 19, 53, 10, 9); }
+    stripes(line, [[64, 17, 64, 26], [55, 18, 58, 25], [73, 18, 70, 25], [35, 39, 45, 42], [36, 50, 45, 50], [93, 39, 83, 42], [92, 50, 83, 50]], 3.4);
+    oval(light, 64, 57, 16, 11, 0, 3);
+    shape("#ff6f86", 64, 52, 6, () => { c.moveTo(58, 50); c.quadraticCurveTo(64, 47, 70, 50); c.quadraticCurveTo(66, 57, 64, 57); c.quadraticCurveTo(62, 57, 58, 50); c.closePath(); }, 2.6);
+    stroke(INK, 2.2, () => { c.moveTo(64, 57); c.lineTo(64, 61); c.moveTo(57, 62); c.quadraticCurveTo(60, 66, 64, 61); c.quadraticCurveTo(68, 66, 71, 62); }, false);
+    eyes(64, 38, 11.5, 6.8);
+    shine(47, 24, 6, 3.4);
+  },
   rhino(g) {
     const skin = g ? GOLD : "#a3adc4", toe = g ? "#ffe59a" : "#e6e0d2";
     for (const [x, up] of [[38, F === 1], [90, F === 0]]) { leg(skin, mix(skin, -0.18), x, 80, 23, up); for (const k of [-7, 0, 7]) flat(toe, x + k, up ? 105 : 115, 2.8, 2.6); }
@@ -127,7 +170,7 @@ const LOOK = {
     const skin = g ? GOLD : "#8fb0ea", ear = g ? "#ffd75a" : "#a5c1f2", inside = g ? "#ffe9a8" : "#ffb8c6", toe = g ? "#fff0b8" : "#eef2fb";
     for (const [x, up] of [[36, F === 1], [92, F === 0]]) { leg(skin, mix(skin, -0.16), x, 80, 27, up); for (const k of [-8, 0, 8]) flat(toe, x + k, up ? 104 : 114, 3.4, 3.4); }
     box(skin, 64, 77, 92, 56, 28);
-    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 24, 38); c.rotate(s * (F ? 0.13 : -0.05)); oval(ear, s * 18, 6, 21, 29, s * 0.18); flat(inside, s * 19, 8, 12, 19, s * 0.18); c.restore(); }
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 19, 38); c.rotate(s * (F ? 0.13 : -0.05)); oval(ear, s * 18, 6, 21, 29, s * 0.18); flat(inside, s * 19, 8, 12, 19, s * 0.18); c.restore(); }
     oval(skin, 64, 39, 31, 31);
     for (const s of [-1, 1]) shape("#fff6e2", 64 + s * 16, 66, 10, () => { c.moveTo(64 + s * 9, 57); c.quadraticCurveTo(64 + s * 25, 66, 64 + s * 22, 78); c.quadraticCurveTo(64 + s * 12, 72, 64 + s * 7, 64); c.closePath(); }, 3);
     stroke(skin, 12, () => { c.moveTo(64, 50); c.bezierCurveTo(64, 74, 62, 90, 78 + sway * 3, 90); c.quadraticCurveTo(90 + sway * 3, 90, 88 + sway * 4, 79); });
@@ -213,6 +256,32 @@ const BACK = {
     oval(spot, 64 + sway * 10, 93, 6, 9, -sway * 0.3);
     shine(50, 27, 6, 3.4); shine(84, 62, 6, 8, -0.5, 0.35);
   },
+  lion(g) {
+    const fur = g ? GOLD : "#ffc766", mane = g ? "#e8930a" : "#c8641e", paw = g ? "#d99a00" : "#e0a04a";
+    leg(fur, paw, 44, 84, 17, F === 1); leg(fur, paw, 84, 84, 17, F === 0);
+    maneRing(mane);
+    for (const s of [-1, 1]) oval(fur, 64 + s * 24, 20, 10, 10);
+    oval(mane, 64, 40, 25, 25, 0, 0);
+    stroke(mix(mane, -0.25), 2.4, () => { c.moveTo(54, 26); c.quadraticCurveTo(58, 38, 53, 50); c.moveTo(66, 22); c.quadraticCurveTo(64, 36, 66, 48); c.moveTo(76, 28); c.quadraticCurveTo(72, 40, 77, 50); }, false);
+    box(fur, 64, 82, 66, 48, 23);
+    stroke(fur, 6.5, () => { c.moveTo(64, 72); c.bezierCurveTo(64, 92, 78 + sway * 8, 100, 90 + sway * 8, 88); });
+    oval(mane, 92 + sway * 8, 85, 7, 10, 0.5);
+    shine(50, 22, 6, 3.4); shine(42, 72, 6, 9, 0.5, 0.35);
+  },
+  tiger(g) {
+    const fur = g ? GOLD : "#ff9526", line = g ? "#c47f00" : "#33231f", light = g ? "#fff0b8" : "#fff6e6", paw = g ? "#d99a00" : "#fff6e6";
+    leg(fur, paw, 44, 84, 17, F === 1); leg(fur, paw, 84, 84, 17, F === 0);
+    for (const s of [-1, 1]) { oval(fur, 64 + s * 24, 20, 11.5, 11.5); flat(line, 64 + s * 25, 18, 6, 6); flat(light, 64 + s * 25, 19, 2.4, 2.4); }
+    oval(fur, 64, 40, 29, 27);
+    stripes(line, [[64, 15, 64, 28], [52, 17, 55, 28], [76, 17, 73, 28], [37, 40, 47, 43], [91, 40, 81, 43]], 4);
+    box(fur, 64, 80, 74, 52, 25);
+    stripes(line, [[29, 68, 48, 72], [29, 82, 46, 85], [34, 95, 47, 96], [99, 68, 80, 72], [99, 82, 82, 85], [94, 95, 81, 96], [54, 60, 74, 60]], 5);
+    const tip = [90 + sway * 9, 66];
+    stroke(fur, 9, () => { c.moveTo(64, 80); c.bezierCurveTo(68, 108, tip[0] + 10, 100, tip[0], tip[1]); });
+    stripes(line, [[66, 93, 75, 89], [78 + sway * 3, 100, 80 + sway * 3, 91], [90 + sway * 6, 91, 98 + sway * 6, 87], [89 + sway * 9, 78, 98 + sway * 9, 77]], 3.4);
+    oval(line, tip[0], tip[1], 5, 6);
+    shine(48, 22, 6, 3.4); shine(40, 60, 8, 4.6);
+  },
   rhino(g) {
     const skin = g ? GOLD : "#a3adc4";
     for (const [x, up] of [[38, F === 1], [90, F === 0]]) leg(skin, mix(skin, -0.18), x, 80, 23, up);
@@ -228,7 +297,7 @@ const BACK = {
   eleph(g) {
     const skin = g ? GOLD : "#8fb0ea", ear = g ? "#ffd75a" : "#a5c1f2";
     for (const [x, up] of [[36, F === 1], [92, F === 0]]) leg(skin, mix(skin, -0.16), x, 80, 27, up);
-    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 24, 38); c.rotate(s * (F ? 0.13 : -0.05)); oval(ear, s * 18, 6, 21, 29, s * 0.18); c.restore(); }
+    for (const s of [-1, 1]) { c.save(); c.translate(64 + s * 19, 38); c.rotate(s * (F ? 0.13 : -0.05)); oval(ear, s * 18, 6, 21, 29, s * 0.18); c.restore(); }
     oval(skin, 64, 38, 29, 29);
     box(skin, 64, 79, 90, 54, 27);
     stroke(skin, 6, () => { c.moveTo(64, 66); c.quadraticCurveTo(64, 80, 64 + sway * 9, 90); });
@@ -396,6 +465,7 @@ const PET = {
     shine(46, 24, 8, 4);
   },
 };
+// the same sparkles mark every golden animal
 const sparks = () => { for (const [x, y, r] of [[16, 28, 8], [114, 50, 6], [106, 14, 5]]) { c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = k % 2 ? r * 0.32 : r; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.closePath(); c.fillStyle = "#fffbe0"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); } };
 
 const DRAW = new URLSearchParams(location.search).has("b") ? BACK : LOOK;
@@ -404,6 +474,8 @@ const wanted = new URLSearchParams(location.search);
 if (wanted.has("pets")) {
   const back = wanted.has("b");
   ["monkey", "rex", "camel", "octopus", "penguin", "puppy", "alien"].forEach((t, i) => cell(i, () => { PET[t](back); sparks(); }));
+  // the atlas of the herd is full, so the lion and the tiger live on in this one
+  ["lion", "tiger"].forEach((t, i) => { cell(7 + i, () => DRAW[t](false)); cell(9 + i, () => { DRAW[t](true); sparks(); }); });
 } else {
 const names = ["hen", "goat", "cow", "rhino", "eleph"];
 names.forEach((t, i) => cell(i, () => DRAW[t](false)));
